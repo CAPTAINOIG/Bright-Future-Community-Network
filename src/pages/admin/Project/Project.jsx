@@ -7,13 +7,15 @@ import {
   EyeIcon,
   PencilIcon,
   TrashIcon,
+  UserIcon,
 } from '@heroicons/react/24/outline';
 import { Drawer, ConfirmDialog, toast } from '../../../components/ui';
 import SimpleTable from '../../../components/admin/SimpleTable';
 import { motion } from 'framer-motion';
 import { Button, Input, Progress, Select, Tooltip } from 'antd';
 import { Activity as ActivityIcon, FolderKanban as FolderKanbanIcon, HeartHandshake as HeartHandshakeIcon, Wallet as WalletIcon } from 'lucide-react';
-import { PageIntro, StatCard, pillClass } from '../components/AdminUI';
+import { PageIntro, StatCard, pillClass, ViewToggle } from '../components/AdminUI';
+import { MoreFiltersDrawer } from '../components/MoreFiltersDrawer';
 import ProjectForm from '../../../components/forms/ProjectForm';
 
 const projects = [
@@ -44,6 +46,11 @@ export default function ProjectManagement() {
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [selectedProject, setSelectedProject] = useState(null);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [viewMode, setViewMode] = useState('list');
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [moreFilters, setMoreFilters] = useState({ lead: undefined });
+
+  const leadOptions = useMemo(() => [...new Set(projects.map((p) => p.lead).filter(Boolean))].sort(), []);
 
   const filteredProjects = useMemo(() => {
     const term = searchTerm.trim().toLowerCase();
@@ -55,15 +62,18 @@ export default function ProjectManagement() {
         p.lead.toLowerCase().includes(term);
       const matchesCategory = categoryFilter === 'All' || p.category === categoryFilter;
       const matchesStatus = statusFilter === 'All' || p.status === statusFilter;
-      return matchesSearch && matchesCategory && matchesStatus;
+      const matchesLead = !moreFilters.lead || p.lead === moreFilters.lead;
+      return matchesSearch && matchesCategory && matchesStatus && matchesLead;
     });
-  }, [searchTerm, categoryFilter, statusFilter]);
+  }, [searchTerm, categoryFilter, statusFilter, moreFilters]);
 
   const totalProjects = projects.length;
   const activeProjects = projects.filter((p) => p.status === 'Active').length;
   const totalBudget = projects.reduce((sum, p) => sum + p.budget, 0);
   const totalRaised = projects.reduce((sum, p) => sum + p.raised, 0);
   const totalBeneficiaries = projects.reduce((sum, p) => sum + p.beneficiaries, 0);
+
+  const activeFilterCount = [moreFilters.lead !== undefined].filter(Boolean).length;
 
   const openAddProject = () => {
     setSelectedProject(null);
@@ -172,7 +182,7 @@ export default function ProjectManagement() {
             prefix={<MagnifyingGlassIcon className="h-[18px] w-[18px] text-gray-400" />}
             className="min-w-0 flex-1"
           />
-          <div className="flex flex-wrap gap-3">
+          <div className="flex flex-wrap gap-3 items-center">
             <Select
               size="large"
               value={categoryFilter}
@@ -189,7 +199,14 @@ export default function ProjectManagement() {
               aria-label="Statuses"
               options={['All', 'Planning', 'Fundraising', 'Active', 'On Hold', 'Completed', 'Cancelled'].map((option) => ({ value: option, label: option === 'All' ? 'All statuses' : option }))}
             />
-            <Button size="large" icon={<FunnelIcon className="h-[18px] w-[18px]" />}>More filters</Button>
+            <Button
+              size="large"
+              icon={<FunnelIcon className="h-[18px] w-[18px]" />}
+              onClick={() => setFiltersOpen(true)}
+            >
+              More filters{activeFilterCount > 0 && <span className="ml-1.5 inline-flex h-5 w-5 items-center justify-center rounded-full bg-primary-100 text-xs font-semibold text-primary-700">{activeFilterCount}</span>}
+            </Button>
+            <ViewToggle viewMode={viewMode} onChange={setViewMode} />
             <Button
               size="large"
               icon={<ArrowDownTrayIcon className="h-[18px] w-[18px]" />}
@@ -201,82 +218,165 @@ export default function ProjectManagement() {
         </div>
       </motion.div>
 
-      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, delay: 0.2 }}>
-        <SimpleTable
-          data={filteredProjects}
-          keyField="id"
-          emptyTitle="No projects found"
-          emptyDescription="Try adjusting your search or filter criteria."
-          columns={[
-            {
-              accessorKey: 'title',
-              header: 'Project',
-              cell: (info) => {
-                const p = info.row?.original;
-                return (
-                  <div>
-                    <p className="m-0 font-semibold text-gray-900">{p?.title}</p>
-                    <div className="flex items-center gap-2 mt-1">
-                      <span className={pillClass('neutral')}>{p?.category}</span>
-                      <p className="m-0 text-xs text-gray-500">
-                        {new Date(p?.startDate).toLocaleDateString()} — {new Date(p?.endDate).toLocaleDateString()}
+      {viewMode === 'list' ? (
+        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, delay: 0.2 }}>
+          <SimpleTable
+            data={filteredProjects}
+            keyField="id"
+            emptyTitle="No projects found"
+            emptyDescription="Try adjusting your search or filter criteria."
+            columns={[
+              {
+                accessorKey: 'title',
+                header: 'Project',
+                cell: (info) => {
+                  const p = info.row?.original;
+                  return (
+                    <div>
+                      <p className="m-0 font-semibold text-gray-900">{p?.title}</p>
+                      <div className="flex items-center gap-2 mt-1">
+                        <span className={pillClass('neutral')}>{p?.category}</span>
+                        <p className="m-0 text-xs text-gray-500">
+                          {new Date(p?.startDate).toLocaleDateString()} — {new Date(p?.endDate).toLocaleDateString()}
+                        </p>
+                      </div>
+                    </div>
+                  );
+                },
+              },
+              { accessorKey: 'lead', header: 'Lead', cell: (info) => info.row?.original?.lead },
+              {
+                accessorKey: 'raised',
+                header: 'Funding',
+                cell: (info) => {
+                  const p = info.row?.original;
+                  return (
+                    <div>
+                      <p className="m-0 mb-1 text-[13px] font-medium tabular-nums text-gray-900">
+                        ₦{p?.raised?.toLocaleString()}
+                        <span className="ml-1 text-xs font-normal text-gray-500">of ₦{p?.budget?.toLocaleString()}</span>
                       </p>
+                      <Progress percent={Math.round((p?.raised / Math.max(p?.budget || 1, 1)) * 100)} size="small" showInfo={false} strokeColor="var(--color-primary-600)" railColor="var(--color-primary-100)" />
+                    </div>
+                  );
+                },
+              },
+              {
+                accessorKey: 'beneficiaries',
+                header: 'Beneficiaries',
+                cell: (info) => {
+                  const p = info.row?.original;
+                  return (
+                    <div>
+                      <p className="m-0 mb-1 text-[13px] tabular-nums text-gray-700">{p?.beneficiaries} / {p?.targetBeneficiaries}</p>
+                      <Progress percent={Math.round((p?.beneficiaries / Math.max(p?.targetBeneficiaries || 1, 1)) * 100)} size="small" showInfo={false} strokeColor="var(--color-accent-300)" railColor="var(--color-accent-50)" />
+                    </div>
+                  );
+                },
+              },
+              {
+                accessorKey: 'progress',
+                header: 'Progress',
+                cell: (info) => {
+                  const p = info.row?.original;
+                  return <Progress percent={p?.progress} size="small" strokeColor={p?.progress >= 100 ? 'var(--color-primary-700)' : 'var(--color-primary-600)'} railColor="var(--color-primary-100)" />;
+                },
+              },
+              {
+                accessorKey: 'status',
+                header: 'Status',
+                cell: (info) => <span className={getStatusBadge(info.row?.original?.status)}>{info.row?.original?.status}</span>
+              },
+              {
+                id: 'actions',
+                header: 'Actions',
+                cell: (info) => <ActionMenu project={info.row?.original} />,
+              },
+            ]}
+          />
+        </motion.div>
+      ) : (
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4, delay: 0.2 }}
+          className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3"
+        >
+          {filteredProjects.length === 0 && (
+            <div className="col-span-full rounded-2xl border border-gray-200 bg-white p-12 text-center">
+              <p className="m-0 font-semibold text-gray-900">No projects found</p>
+              <p className="m-0 mt-1 text-sm text-gray-500">Try adjusting your search or filter criteria.</p>
+            </div>
+          )}
+          {filteredProjects.map((p) => {
+            const fundingPct = Math.round((p.raised / Math.max(p.budget, 1)) * 100);
+            const benePct = Math.round((p.beneficiaries / Math.max(p.targetBeneficiaries, 1)) * 100);
+            return (
+              <article
+                key={p.id}
+                className="group flex flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white transition-transform hover:-translate-y-0.5 hover:border-gray-300 hover:shadow-sm"
+              >
+                <div className="p-5 pb-4">
+                  <div className="flex flex-wrap gap-1.5 mb-3">
+                    <span className={getStatusBadge(p.status)}>{p.status}</span>
+                    <span className={pillClass('neutral')}>{p.category}</span>
+                  </div>
+                  <h3 className="m-0 text-[15px] font-semibold leading-snug text-gray-900 line-clamp-2">{p.title}</h3>
+                  <p className="m-0 mt-2 flex items-center gap-1 text-xs text-gray-500">
+                    <UserIcon className="h-3.5 w-3.5 shrink-0" />
+                    {p.lead}
+                  </p>
+                  <p className="m-0 mt-1 text-xs text-gray-400">
+                    {new Date(p.startDate).toLocaleDateString()} — {new Date(p.endDate).toLocaleDateString()}
+                  </p>
+                </div>
+
+                <div className="px-5 pb-4 space-y-3">
+                  <div>
+                    <div className="flex items-center justify-between gap-2 text-xs mb-1">
+                      <span className="text-gray-500">Funding</span>
+                      <span className="tabular-nums font-semibold text-gray-700">₦{p.raised.toLocaleString()} / ₦{p.budget.toLocaleString()}</span>
+                    </div>
+                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-primary-100">
+                      <div className="h-full rounded-full bg-primary-600" style={{ width: `${Math.min(fundingPct, 100)}%` }} />
                     </div>
                   </div>
-                );
-              },
-            },
-            { accessorKey: 'lead', header: 'Lead', cell: (info) => info.row?.original?.lead },
-            {
-              accessorKey: 'raised',
-              header: 'Funding',
-              cell: (info) => {
-                const p = info.row?.original;
-                return (
                   <div>
-                    <p className="m-0 mb-1 text-[13px] font-medium tabular-nums text-gray-900">
-                      ₦{p?.raised?.toLocaleString()}
-                      <span className="ml-1 text-xs font-normal text-gray-500">of ₦{p?.budget?.toLocaleString()}</span>
-                    </p>
-                    <Progress percent={Math.round((p?.raised / Math.max(p?.budget || 1, 1)) * 100)} size="small" showInfo={false} strokeColor="var(--color-primary-600)" railColor="var(--color-primary-100)" />
+                    <div className="flex items-center justify-between gap-2 text-xs mb-1">
+                      <span className="text-gray-500">Beneficiaries</span>
+                      <span className="tabular-nums font-semibold text-gray-700">{p.beneficiaries} / {p.targetBeneficiaries}</span>
+                    </div>
+                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-accent-50">
+                      <div className="h-full rounded-full bg-accent-300" style={{ width: `${Math.min(benePct, 100)}%` }} />
+                    </div>
                   </div>
-                );
-              },
-            },
-            {
-              accessorKey: 'beneficiaries',
-              header: 'Beneficiaries',
-              cell: (info) => {
-                const p = info.row?.original;
-                return (
                   <div>
-                    <p className="m-0 mb-1 text-[13px] tabular-nums text-gray-700">{p?.beneficiaries} / {p?.targetBeneficiaries}</p>
-                    <Progress percent={Math.round((p?.beneficiaries / Math.max(p?.targetBeneficiaries || 1, 1)) * 100)} size="small" showInfo={false} strokeColor="var(--color-accent-300)" railColor="var(--color-accent-50)" />
+                    <div className="flex items-center justify-between gap-2 text-xs mb-1">
+                      <span className="text-gray-500">Progress</span>
+                      <span className="tabular-nums font-semibold text-gray-700">{p.progress}%</span>
+                    </div>
+                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-gray-100">
+                      <div className={`h-full rounded-full ${p.progress >= 100 ? 'bg-primary-700' : 'bg-primary-500'}`} style={{ width: `${Math.min(p.progress, 100)}%` }} />
+                    </div>
                   </div>
-                );
-              },
-            },
-            {
-              accessorKey: 'progress',
-              header: 'Progress',
-              cell: (info) => {
-                const p = info.row?.original;
-                return <Progress percent={p?.progress} size="small" strokeColor={p?.progress >= 100 ? 'var(--color-primary-700)' : 'var(--color-primary-600)'} railColor="var(--color-primary-100)" />;
-              },
-            },
-            { 
-              accessorKey: 'status', 
-              header: 'Status', 
-              cell: (info) => <span className={getStatusBadge(info.row?.original?.status)}>{info.row?.original?.status}</span> 
-            },
-            {
-              id: 'actions',
-              header: 'Actions',
-              cell: (info) => <ActionMenu project={info.row?.original} />,
-            },
-          ]}
-        />
-      </motion.div>
+                </div>
+
+                <div className="mt-auto flex items-center justify-end gap-0.5 border-t border-gray-100 px-4 py-3">
+                  <Tooltip title="View details">
+                    <Button type="text" size="small" icon={<EyeIcon className="h-4 w-4" />} onClick={() => toast.info(`Viewing ${p.title}`)} />
+                  </Tooltip>
+                  <Tooltip title="Edit project">
+                    <Button type="text" size="small" icon={<PencilIcon className="h-4 w-4" />} onClick={() => handleEdit(p)} />
+                  </Tooltip>
+                  <Tooltip title="Delete project">
+                    <Button type="text" size="small" danger icon={<TrashIcon className="h-4 w-4" />} onClick={() => { setSelectedProject(p); setShowDeleteDialog(true); }} />
+                  </Tooltip>
+                </div>
+              </article>
+            );
+          })}
+        </motion.div>
+      )}
 
       <Drawer
         isOpen={showProjectDrawer}
@@ -313,6 +413,30 @@ export default function ProjectManagement() {
         type="danger"
         confirmText="Delete"
         loading={isDeleting}
+      />
+
+      <MoreFiltersDrawer
+        isOpen={filtersOpen}
+        onClose={() => setFiltersOpen(false)}
+        filters={[
+          {
+            key: 'lead',
+            label: 'Project Lead',
+            placeholder: 'All leads',
+            options: leadOptions,
+            description: 'Filter projects by their lead person',
+          },
+        ]}
+        filterValues={{ lead: moreFilters.lead ?? 'All' }}
+        onFilterChange={(key, value) =>
+          setMoreFilters((prev) => ({ ...prev, [key]: value === 'All' ? undefined : value }))
+        }
+        onReset={() => setMoreFilters({ lead: undefined })}
+        title="Project Filters"
+        subtitle="Refine your project search with additional filters"
+        activeFilterCount={activeFilterCount}
+        resultCount={filteredProjects.length}
+        resultLabel="projects"
       />
     </div>
   );

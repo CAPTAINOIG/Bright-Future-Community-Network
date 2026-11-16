@@ -1,3 +1,3 @@
-import CommunityIdeasManagement from './components/CommunityIdeasManagement';
+import CommunityIdeasManagement from './CommunityIdeas/CommunityIdeas';
 
 export default CommunityIdeasManagement;

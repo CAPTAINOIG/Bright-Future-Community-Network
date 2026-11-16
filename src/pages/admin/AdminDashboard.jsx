@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Link, Outlet, useLocation } from 'react-router-dom';
 import {
-  BarChart3, Bell, BookOpen, CalendarDays, FolderKanban,
+  BarChart3, Bell, BookOpen, CalendarCheck, CalendarDays, FolderKanban,
   Images, LayoutDashboard, Lightbulb, LogOut, Menu, MessageSquare, Newspaper,
-  Search, Settings2, UserCheck, Users, X,
+  Search, Settings2, UserCheck, UserPlus, Users, X,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Button, Input, Tooltip } from 'antd';
@@ -16,6 +16,8 @@ const menuItems = [
   { id: 'volunteers', label: 'Volunteers', icon: UserCheck, path: '/admin/volunteers' },
   { id: 'projects', label: 'Projects', icon: FolderKanban, path: '/admin/projects' },
   { id: 'programmes', label: 'Programmes', icon: BookOpen, path: '/admin/programmes' },
+  { id: 'participants', label: 'Programme participants', icon: UserPlus, path: '/admin/programme-participants' },
+  { id: 'attendance', label: 'Programme attendance', icon: CalendarCheck, path: '/admin/programme-attendance' },
   { id: 'events', label: 'Events', icon: CalendarDays, path: '/admin/events' },
   { id: 'news', label: 'News & blog', icon: Newspaper, path: '/admin/news' },
   { id: 'gallery', label: 'Gallery', icon: Images, path: '/admin/gallery' },

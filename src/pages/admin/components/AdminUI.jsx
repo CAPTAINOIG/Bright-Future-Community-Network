@@ -1,3 +1,5 @@
+import { Squares2X2Icon, ListBulletIcon } from '@heroicons/react/24/outline';
+
 /**
  * Small presentational primitives shared by the admin screens so every page
  * follows the same BFCN admin design system (token-driven, calm surfaces).
@@ -88,6 +90,44 @@ export function DetailItem({ label, value, icon: Icon }) {
         {label}
       </dt>
       <dd className="m-0 mt-1 break-words text-[15px] text-gray-900">{value || '—'}</dd>
+    </div>
+  );
+}
+
+/**
+ * Grid / List view toggle pill.
+ * @param {'grid'|'list'} viewMode - current mode
+ * @param {(mode: 'grid'|'list') => void} onChange - callback
+ */
+export function ViewToggle({ viewMode, onChange }) {
+  return (
+    <div className="flex items-center gap-1 rounded-full border border-gray-200 bg-gray-50 p-1">
+      <button
+        type="button"
+        onClick={() => onChange('grid')}
+        aria-label="Grid view"
+        className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium transition-colors ${
+          viewMode === 'grid'
+            ? 'bg-white text-gray-900 shadow-sm ring-1 ring-gray-200'
+            : 'text-gray-500 hover:text-gray-900'
+        }`}
+      >
+        <Squares2X2Icon className="h-4 w-4" />
+        Grid
+      </button>
+      <button
+        type="button"
+        onClick={() => onChange('list')}
+        aria-label="List view"
+        className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium transition-colors ${
+          viewMode === 'list'
+            ? 'bg-white text-gray-900 shadow-sm ring-1 ring-gray-200'
+            : 'text-gray-500 hover:text-gray-900'
+        }`}
+      >
+        <ListBulletIcon className="h-4 w-4" />
+        List
+      </button>
     </div>
   );
 }

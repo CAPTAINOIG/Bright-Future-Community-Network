@@ -1,392 +1,532 @@
-import { useState } from 'react';
-import { Filter, Eye, CheckCircle, XCircle, MessageSquare, ThumbsUp, User, Calendar, Lightbulb, Clock3, BadgeCheck, Loader, Trophy } from 'lucide-react';
-import { Button, Modal } from 'antd';
-import { PageIntro, StatCard, SectionLabel, DetailItem, pillClass } from './AdminUI';
-import { EmptyState } from '../../../components/ui';
-import AdminFilterBar from '../../../components/admin/AdminFilterBar';
+import { useMemo, useState } from 'react';
+import {
+  MagnifyingGlassIcon,
+  PlusIcon,
+  ArrowDownTrayIcon,
+  EyeIcon,
+  PencilIcon,
+  TrashIcon,
+} from '@heroicons/react/24/outline';
+import { Drawer, ConfirmDialog, Dropdown } from '../../../components/ui';
+import SimpleTable from '../../../components/admin/SimpleTable';
+import { motion } from 'framer-motion';
+import { Button, Input, Select, Tooltip } from 'antd';
+import { Toaster, toast } from 'sonner';
+import {
+  Lightbulb,
+  Clock3,
+  BadgeCheck,
+  Users as UsersIcon,
+  MapPin,
+  Target,
+  DollarSign,
+} from 'lucide-react';
+import { PageIntro, StatCard, pillClass, SectionLabel, DetailItem } from '../components/AdminUI';
+import { CommunityIdeaForm } from '../../../components/forms';
+import {
+  useGetCommunityIdeas,
+  useUpdateCommunityIdea,
+  useDeleteCommunityIdea,
+} from '../../../api/communityIdea';
+import { exportCsv } from '../../../utils/exportCsv';
 
-const ideas = [
-  {
-    id: 1,
-    title: 'Mobile Health Clinic for Rural Areas',
-    description: 'Deploy mobile medical units to reach underserved communities in remote areas',
-    author: 'Dr. Adebayo Olatunji',
-    email: 'adebayo@example.com',
-    category: 'Health',
-    status: 'Under Review',
-    priority: 'High',
-    votes: 45,
-    comments: 12,
-    submittedDate: '2023-06-15T10:30:00',
-    tags: ['health', 'mobile', 'rural', 'accessibility'],
-    feasibilityScore: 8,
-    estimatedBudget: 2500000
-  },
-  {
-    id: 2,
-    title: 'Community Solar Power Initiative',
-    description: 'Install solar panels to provide renewable energy for community centers and schools',
-    author: 'Engr. Folake Adeyemi',
-    email: 'folake@example.com',
-    category: 'Infrastructure',
-    status: 'Approved',
-    priority: 'High',
-    votes: 78,
-    comments: 25,
-    submittedDate: '2023-06-10T14:20:00',
-    tags: ['solar', 'energy', 'sustainability', 'education'],
-    feasibilityScore: 9,
-    estimatedBudget: 5000000
-  },
-  {
-    id: 3,
-    title: 'Digital Skills Training for Seniors',
-    description: 'Computer literacy program specifically designed for older community members',
-    author: 'Mrs. Aminat Salako',
-    email: 'aminat@example.com',
-    category: 'Education',
-    status: 'In Progress',
-    priority: 'Medium',
-    votes: 32,
-    comments: 8,
-    submittedDate: '2023-06-05T09:15:00',
-    tags: ['digital', 'seniors', 'literacy', 'inclusion'],
-    feasibilityScore: 7,
-    estimatedBudget: 150000
-  },
-  {
-    id: 4,
-    title: 'Community Garden Project',
-    description: 'Create shared vegetable gardens to promote food security and community bonding',
-    author: 'Mr. Tunde Bakare',
-    email: 'tunde@example.com',
-    category: 'Agriculture',
-    status: 'Rejected',
-    priority: 'Low',
-    votes: 18,
-    comments: 5,
-    submittedDate: '2023-05-28T16:45:00',
-    tags: ['agriculture', 'community', 'food security'],
-    feasibilityScore: 5,
-    estimatedBudget: 75000
-  },
-  {
-    id: 5,
-    title: 'Youth Entrepreneurship Hub',
-    description: 'Co-working space and incubator for young entrepreneurs with mentorship programs',
-    author: 'Kemi Ogundimu',
-    email: 'kemi@example.com',
-    category: 'Economic Development',
-    status: 'Under Review',
-    priority: 'High',
-    votes: 67,
-    comments: 19,
-    submittedDate: '2023-06-20T11:00:00',
-    tags: ['youth', 'entrepreneurship', 'business', 'mentorship'],
-    feasibilityScore: 8,
-    estimatedBudget: 1200000
-  }
+const categoryOptions = [
+  'Health',
+  'Education',
+  'Infrastructure',
+  'Agriculture',
+  'Economic Development',
 ];
 
-export default function CommunityIdeasManagement() {
-  const [searchTerm, setSearchTerm] = useState('');
-  const [statusFilter, setStatusFilter] = useState('All');
-  const [categoryFilter, setCategoryFilter] = useState('All');
-  const [priorityFilter, setPriorityFilter] = useState('All');
-  const [showDetailsModal, setShowDetailsModal] = useState(false);
-  const [selectedIdea, setSelectedIdea] = useState(null);
+const priorityOptions = ['High', 'Medium', 'Low'];
 
-  const filteredIdeas = ideas.filter(idea => {
-    const matchesSearch = idea.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         idea.description.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         idea.author.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesStatus = statusFilter === 'All' || idea.status === statusFilter;
-    const matchesCategory = categoryFilter === 'All' || idea.category === categoryFilter;
-    const matchesPriority = priorityFilter === 'All' || idea.priority === priorityFilter;
-    return matchesSearch && matchesStatus && matchesCategory && matchesPriority;
+const feasibilityOptions = ['Pending', 'Under Review', 'Approved', 'Rejected'];
+
+const priorityTone = { High: 'danger', Medium: 'warning', Low: 'neutral' };
+
+const feasibilityTone = {
+  Approved: 'success',
+  'Under Review': 'warning',
+  Pending: 'warning',
+  Rejected: 'danger',
+};
+
+const formatCurrency = (amount) => {
+  if (amount === undefined || amount === null || amount === '') return '—';
+  return new Intl.NumberFormat('en-NG', {
+    style: 'currency',
+    currency: 'NGN',
+    minimumFractionDigits: 0,
+  }).format(Number(amount));
+};
+
+const formatDate = (dateString) => {
+  if (!dateString) return '—';
+  return new Date(dateString).toLocaleDateString('en-US', {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+  });
+};
+
+export default function CommunityIdeasManagement() {
+  const [filters, setFilters] = useState({
+    page: 1,
+    limit: 10,
+    search: '',
+    feasibilityStatus: undefined,
+    priority: undefined,
+    category: undefined,
   });
 
-  const getStatusBadge = (status) => {
-    const tones = {
-      'Under Review': 'warning',
-      'Approved': 'success',
-      'In Progress': 'success',
-      'Completed': 'neutral',
-      'Rejected': 'danger'
-    };
-    return pillClass(tones[status]);
+  const { data: response, isPending: ideasLoading } = useGetCommunityIdeas(filters);
+  const rawIdeas = Array.isArray(response?.data?.communityIdeas) ? response.data.communityIdeas : [];
+  const pagination = response?.data?.pagination;
+
+  const { mutateAsync: updateCommunityIdea } = useUpdateCommunityIdea();
+  const { mutateAsync: deleteCommunityIdea, isPending: isDeleting } = useDeleteCommunityIdea();
+
+  const [showIdeaDrawer, setShowIdeaDrawer] = useState(false);
+  const [showDetailsDrawer, setShowDetailsDrawer] = useState(false);
+  const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+  const [selectedIdea, setSelectedIdea] = useState(null);
+
+  const totalIdeas = pagination?.total ?? rawIdeas.length;
+  const underReviewCount = useMemo(
+    () => rawIdeas.filter((i) => i?.feasibilityStatus === 'Under Review').length,
+    [rawIdeas]
+  );
+  const approvedCount = useMemo(
+    () => rawIdeas.filter((i) => i?.feasibilityStatus === 'Approved').length,
+    [rawIdeas]
+  );
+  const communityCount = useMemo(
+    () => new Set(rawIdeas.map((i) => i?.community).filter(Boolean)).size,
+    [rawIdeas]
+  );
+
+  const openAddIdea = () => {
+    setSelectedIdea(null);
+    setShowIdeaDrawer(true);
   };
 
-  const getPriorityBadge = (priority) => {
-    const tones = {
-      'High': 'danger',
-      'Medium': 'warning',
-      'Low': 'neutral'
-    };
-    return pillClass(tones[priority]);
-  };
-
-  const formatCurrency = (amount) => {
-    return new Intl.NumberFormat('en-NG', { 
-      style: 'currency', 
-      currency: 'NGN',
-      minimumFractionDigits: 0
-    }).format(amount);
-  };
-
-  const formatDate = (dateString) => {
-    return new Date(dateString).toLocaleDateString('en-US', {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric'
-    });
-  };
-
-  const viewDetails = (idea) => {
+  const handleEdit = (idea) => {
     setSelectedIdea(idea);
-    setShowDetailsModal(true);
+    setShowDetailsDrawer(false);
+    setShowIdeaDrawer(true);
   };
 
-  const updateStatus = (id, newStatus) => {
-    console.log(`Update idea ${id} to ${newStatus}`);
-    // Implementation for status update
+  const closeIdeaDrawer = () => {
+    setShowIdeaDrawer(false);
+    setTimeout(() => setSelectedIdea(null), 300);
   };
+
+  const handleFormSubmitted = () => {
+    closeIdeaDrawer();
+  };
+
+  const handleViewDetails = (idea) => {
+    setSelectedIdea(idea);
+    setShowDetailsDrawer(true);
+  };
+
+  const closeDetailsDrawer = () => {
+    setShowDetailsDrawer(false);
+    setTimeout(() => setSelectedIdea(null), 300);
+  };
+
+  const handleChangeStatus = async (idea, feasibilityStatus) => {
+    if (!idea?._id) return;
+    try {
+      await updateCommunityIdea({ id: idea._id, feasibilityStatus });
+      toast.success(`Idea marked as ${feasibilityStatus.toLowerCase()}.`);
+    } catch (error) {
+      toast.error(error?.response?.data?.message || 'Failed to update idea.');
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!selectedIdea?._id) return;
+    try {
+      const res = await deleteCommunityIdea(selectedIdea._id);
+      toast.success(res?.message || 'Community idea deleted successfully!');
+      setShowDeleteDialog(false);
+      setSelectedIdea(null);
+    } catch (error) {
+      toast.error(error?.response?.data?.message || 'Failed to delete community idea.');
+    }
+  };
+
+  const IdeaActions = ({ idea }) => (
+    <div className="flex items-center gap-0.5">
+      <Tooltip title="View details">
+        <Button
+          type="text"
+          size="small"
+          aria-label="View details"
+          icon={<EyeIcon className="h-4 w-4" />}
+          onClick={() => handleViewDetails(idea)}
+        />
+      </Tooltip>
+      <Tooltip title="Edit idea">
+        <Button
+          type="text"
+          size="small"
+          aria-label="Edit idea"
+          icon={<PencilIcon className="h-4 w-4" />}
+          onClick={() => handleEdit(idea)}
+        />
+      </Tooltip>
+      <Tooltip title="Delete idea">
+        <Button
+          type="text"
+          size="small"
+          danger
+          aria-label="Delete idea"
+          icon={<TrashIcon className="h-4 w-4" />}
+          onClick={() => {
+            setSelectedIdea(idea);
+            setShowDeleteDialog(true);
+          }}
+        />
+      </Tooltip>
+    </div>
+  );
+
+  const tableColumns = [
+    {
+      accessorKey: 'title',
+      header: 'Idea',
+      cell: (info) => {
+        const idea = info.row?.original;
+        return (
+          <div>
+            <p className="m-0 font-semibold text-gray-900">
+              {idea?.title || idea?.challenge?.slice(0, 48) || 'Untitled idea'}
+            </p>
+            <p className="m-0 mt-1 line-clamp-2 max-w-[320px] text-xs text-gray-500">
+              {idea?.challenge || '—'}
+            </p>
+          </div>
+        );
+      },
+    },
+    {
+      accessorKey: 'name',
+      header: 'Submitted by',
+      cell: (info) => {
+        const idea = info.row?.original;
+        return (
+          <div>
+            <p className="m-0 text-[13px] text-gray-700">{idea?.name || '—'}</p>
+            <p className="m-0 text-xs capitalize text-gray-500">{idea?.community || '—'}</p>
+          </div>
+        );
+      },
+    },
+    {
+      accessorKey: 'category',
+      header: 'Category',
+      cell: (info) => {
+        const category = info.row?.original?.category;
+        return category ? (
+          <span className={pillClass('neutral')}>{category}</span>
+        ) : (
+          <span className="text-xs text-gray-400">—</span>
+        );
+      },
+    },
+    {
+      accessorKey: 'priority',
+      header: 'Priority',
+      cell: (info) => {
+        const priority = info.row?.original?.priority;
+        return priority ? (
+          <span className={pillClass(priorityTone[priority] || 'neutral')}>{priority}</span>
+        ) : (
+          <span className="text-xs text-gray-400">—</span>
+        );
+      },
+    },
+    {
+      accessorKey: 'estimatedBudget',
+      header: 'Budget',
+      cell: (info) => (
+        <span className="text-[13px] tabular-nums text-gray-700">
+          {formatCurrency(info.row?.original?.estimatedBudget)}
+        </span>
+      ),
+    },
+    {
+      accessorKey: 'feasibilityStatus',
+      header: 'Feasibility',
+      cell: (info) => {
+        const idea = info.row?.original;
+        return (
+          <Dropdown
+            items={feasibilityOptions
+              .filter((option) => option !== idea?.feasibilityStatus)
+              .map((option) => ({
+                key: option,
+                label: option,
+                onClick: () => handleChangeStatus(idea, option),
+              }))}
+            trigger={
+              <span title="Change feasibility status" className={pillClass(feasibilityTone[idea?.feasibilityStatus] || 'neutral')}>
+                {idea?.feasibilityStatus || 'Pending'}
+              </span>
+            }
+          />
+        );
+      },
+    },
+    {
+      accessorKey: 'createdAt',
+      header: 'Submitted',
+      enableSorting: true,
+      cell: (info) => {
+        const date = info.row?.original?.createdAt;
+        return date ? new Date(date).toLocaleDateString() : '—';
+      },
+    },
+    {
+      id: 'actions',
+      header: 'Actions',
+      cell: (info) => <IdeaActions idea={info.row?.original} />,
+    },
+  ];
 
   return (
     <div className="space-y-6">
+      <Toaster position="top-right" />
       <PageIntro
         title="Community ideas management"
         description="Review and manage community-submitted project ideas"
         actions={
-          <Button size="large" icon={<Filter size={17} />}>
-            Export report
+          <Button type="primary" size="large" icon={<PlusIcon className="h-5 w-5" />} onClick={openAddIdea}>
+            New idea
           </Button>
         }
       />
 
-      {/* Stats */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+      <motion.div
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.4, delay: 0.1 }}
+        className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"
+      >
         {[
-          { label: 'Total ideas', value: '84', icon: Lightbulb },
-          { label: 'Under review', value: '12', icon: Clock3, tone: 'accent' },
-          { label: 'Approved', value: '28', icon: BadgeCheck },
-          { label: 'In progress', value: '15', icon: Loader },
-          { label: 'Completed', value: '18', icon: Trophy, tone: 'accent' }
+          { label: 'Total ideas', value: totalIdeas, change: 'Submitted', icon: Lightbulb },
+          { label: 'Under review', value: underReviewCount, change: 'On this page', icon: Clock3, tone: 'accent' },
+          { label: 'Approved', value: approvedCount, change: 'On this page', icon: BadgeCheck },
+          { label: 'Communities', value: communityCount, change: 'Unique on this page', icon: MapPin, tone: 'accent' },
         ].map((stat, index) => (
-          <StatCard key={index} label={stat.label} value={stat.value} icon={stat.icon} tone={stat.tone} />
+          <StatCard key={index} label={stat.label} value={stat.value.toLocaleString()} hint={stat.change} icon={stat.icon} tone={stat.tone} />
         ))}
-      </div>
+      </motion.div>
 
-      <AdminFilterBar searchValue={searchTerm} onSearchChange={setSearchTerm} searchPlaceholder="Search ideas..." filters={[{ key: 'status', label: 'statuses', value: statusFilter, onChange: setStatusFilter, options: ['All', 'Under Review', 'Approved', 'In Progress', 'Completed', 'Rejected'] }, { key: 'category', label: 'categories', value: categoryFilter, onChange: setCategoryFilter, options: ['All', 'Health', 'Education', 'Infrastructure', 'Agriculture', 'Economic Development'] }, { key: 'priority', label: 'priorities', value: priorityFilter, onChange: setPriorityFilter, options: ['All', 'High', 'Medium', 'Low'] }]} />
-
-      {/* Ideas list */}
-      <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white">
-        {filteredIdeas.length === 0 && (
-          <EmptyState icon={Lightbulb} title="No ideas found" description="Try adjusting your search or filters." />
-        )}
-        <div className="divide-y divide-gray-100">
-          {filteredIdeas.map((idea) => (
-            <div key={idea.id} className="p-5 transition-colors hover:bg-gray-50 md:p-6">
-              <div className="flex items-start gap-4 md:gap-5">
-                <div className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary-50 text-primary-700 sm:flex">
-                  <User size={18} />
-                </div>
-
-                <div className="min-w-0 flex-1">
-                  <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                    <div className="min-w-0 flex-1">
-                      <h3 className="m-0 mb-1 text-[15px] font-semibold text-gray-900">{idea.title}</h3>
-                      <p className="m-0 mb-2 line-clamp-2 text-sm text-gray-500">{idea.description}</p>
-                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-gray-500">
-                        <span className="flex items-center gap-1">
-                          <User size={13} />
-                          {idea.author}
-                        </span>
-                        <span className="flex items-center gap-1">
-                          <Calendar size={13} />
-                          {formatDate(idea.submittedDate)}
-                        </span>
-                      </div>
-                    </div>
-
-                    <div className="flex shrink-0 flex-wrap items-center gap-2 sm:flex-col sm:items-end">
-                      <span className={getStatusBadge(idea.status)}>{idea.status}</span>
-                      <span className={getPriorityBadge(idea.priority)}>{idea.priority}</span>
-                    </div>
-                  </div>
-
-                  <dl className="m-0 mb-4 grid grid-cols-2 gap-4 rounded-xl bg-gray-50 p-4 md:grid-cols-4">
-                    <div>
-                      <dt className="mb-1 text-xs font-medium uppercase tracking-wider text-gray-500">Category</dt>
-                      <dd className="m-0 text-sm font-medium text-gray-900">{idea.category}</dd>
-                    </div>
-                    <div>
-                      <dt className="mb-1 text-xs font-medium uppercase tracking-wider text-gray-500">Estimated budget</dt>
-                      <dd className="m-0 text-sm font-medium tabular-nums text-gray-900">{formatCurrency(idea.estimatedBudget)}</dd>
-                    </div>
-                    <div>
-                      <dt className="mb-1 text-xs font-medium uppercase tracking-wider text-gray-500">Community support</dt>
-                      <dd className="m-0 flex items-center gap-3">
-                        <span className="flex items-center gap-1 text-sm tabular-nums text-gray-900">
-                          <ThumbsUp size={14} className="text-primary-600" />
-                          {idea.votes}
-                        </span>
-                        <span className="flex items-center gap-1 text-sm tabular-nums text-gray-900">
-                          <MessageSquare size={14} className="text-gray-400" />
-                          {idea.comments}
-                        </span>
-                      </dd>
-                    </div>
-                    <div>
-                      <dt className="mb-1 text-xs font-medium uppercase tracking-wider text-gray-500">Feasibility score</dt>
-                      <dd className="m-0 flex items-center gap-2">
-                        <div className="h-1.5 flex-1 rounded-full bg-primary-100">
-                          <div
-                            className="h-1.5 rounded-full bg-primary-600"
-                            style={{ width: `${idea.feasibilityScore * 10}%` }}
-                          ></div>
-                        </div>
-                        <span className="text-sm font-medium tabular-nums text-gray-900">{idea.feasibilityScore}/10</span>
-                      </dd>
-                    </div>
-                  </dl>
-
-                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                    <div className="flex flex-wrap items-center gap-2">
-                      {idea.tags.slice(0, 3).map((tag, index) => (
-                        <span key={index} className={pillClass('neutral')}>
-                          {tag}
-                        </span>
-                      ))}
-                      {idea.tags.length > 3 && (
-                        <span className="text-xs text-gray-500">+{idea.tags.length - 3} more</span>
-                      )}
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Button icon={<Eye size={15} />} onClick={() => viewDetails(idea)}>
-                        View details
-                      </Button>
-
-                      {idea.status === 'Under Review' && (
-                        <>
-                          <Button danger icon={<XCircle size={15} />} onClick={() => updateStatus(idea.id, 'Rejected')}>
-                            Reject
-                          </Button>
-                          <Button type="primary" icon={<CheckCircle size={15} />} onClick={() => updateStatus(idea.id, 'Approved')}>
-                            Approve
-                          </Button>
-                        </>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          ))}
+      <motion.div
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.4, delay: 0.15 }}
+        className="rounded-2xl border border-gray-200 bg-white p-4 md:p-5"
+      >
+        <div className="flex flex-col gap-3 xl:flex-row xl:items-center">
+          <Input
+            allowClear
+            size="large"
+            value={filters.search}
+            onChange={(event) => setFilters({ ...filters, page: 1, search: event.target.value })}
+            placeholder="Search ideas by title, submitter, or community..."
+            prefix={<MagnifyingGlassIcon className="h-[18px] w-[18px] text-gray-400" />}
+            className="min-w-0 flex-1"
+          />
+          <div className="flex flex-wrap gap-3">
+            <Select
+              size="large"
+              value={filters.feasibilityStatus ?? 'All'}
+              onChange={(value) => setFilters({ ...filters, page: 1, feasibilityStatus: value === 'All' ? undefined : value })}
+              className="min-w-44"
+              aria-label="Feasibility status"
+              options={['All', ...feasibilityOptions].map((option) => ({ value: option, label: option === 'All' ? 'All statuses' : option }))}
+            />
+            <Select
+              size="large"
+              value={filters.priority ?? 'All'}
+              onChange={(value) => setFilters({ ...filters, page: 1, priority: value === 'All' ? undefined : value })}
+              className="min-w-40"
+              aria-label="Priority"
+              options={['All', ...priorityOptions].map((option) => ({ value: option, label: option === 'All' ? 'All priorities' : option }))}
+            />
+            <Select
+              size="large"
+              value={filters.category ?? 'All'}
+              onChange={(value) => setFilters({ ...filters, page: 1, category: value === 'All' ? undefined : value })}
+              className="min-w-44"
+              aria-label="Category"
+              options={['All', ...categoryOptions].map((option) => ({ value: option, label: option === 'All' ? 'All categories' : option }))}
+            />
+            <Button
+              size="large"
+              icon={<ArrowDownTrayIcon className="h-[18px] w-[18px]" />}
+              onClick={() => {
+                exportCsv('bfcn-community-ideas.csv', rawIdeas);
+                toast.success('Community ideas exported as CSV');
+              }}
+            >
+              Export
+            </Button>
+          </div>
         </div>
-      </div>
+      </motion.div>
 
-      {/* Idea details modal */}
-      <Modal
-        open={Boolean(showDetailsModal && selectedIdea)}
-        onCancel={() => setShowDetailsModal(false)}
-        width={760}
-        centered
-        destroyOnHidden
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.4, delay: 0.2 }}
+      >
+        <SimpleTable
+          data={rawIdeas}
+          columns={tableColumns}
+          loading={ideasLoading}
+          pageSize={filters.limit}
+          pagination={pagination}
+          onPageChange={(page) => setFilters((prev) => ({ ...prev, page }))}
+          emptyTitle="No community ideas found"
+          emptyDescription="Try adjusting your search or filter criteria."
+          keyField="_id"
+        />
+      </motion.div>
+
+      <Drawer
+        isOpen={showIdeaDrawer}
+        onClose={closeIdeaDrawer}
+        destroyOnClose
         title={
-          selectedIdea && (
-            <div className="pr-8">
-              <h3 className="m-0 font-serif text-2xl leading-tight text-gray-900">{selectedIdea.title}</h3>
-              <div className="mt-2 flex flex-wrap items-center gap-2">
-                <span className={getStatusBadge(selectedIdea.status)}>{selectedIdea.status}</span>
-                <span className={getPriorityBadge(selectedIdea.priority)}>{selectedIdea.priority}</span>
-              </div>
-            </div>
-          )
+          <div className="pr-6">
+            <h2 className="m-0 font-serif text-xl text-gray-900">
+              {selectedIdea ? 'Edit community idea' : 'Submit a community idea'}
+            </h2>
+            <p className="mt-1 mb-0 text-[13px] leading-relaxed text-gray-500">
+              {selectedIdea
+                ? 'Update the details of this community idea'
+                : 'Capture a new idea from the community for review'}
+            </p>
+          </div>
         }
-        footer={
-          selectedIdea && (
-            <div className="flex flex-wrap justify-end gap-2">
-              <Button onClick={() => setShowDetailsModal(false)}>Close</Button>
-              {selectedIdea.status === 'Under Review' && (
-                <>
-                  <Button danger onClick={() => updateStatus(selectedIdea.id, 'Rejected')}>
-                    Reject
-                  </Button>
-                  <Button type="primary" onClick={() => updateStatus(selectedIdea.id, 'Approved')}>
-                    Approve
-                  </Button>
-                </>
-              )}
-            </div>
-          )
+        position="right"
+        width={640}
+      >
+        <CommunityIdeaForm
+          key={selectedIdea?._id ?? 'new'}
+          idea={selectedIdea}
+          onClose={closeIdeaDrawer}
+          onSubmitted={handleFormSubmitted}
+        />
+      </Drawer>
+
+      <Drawer
+        isOpen={showDetailsDrawer}
+        onClose={closeDetailsDrawer}
+        destroyOnClose
+        title={
+          <div className="pr-6">
+            <h2 className="m-0 font-serif text-xl text-gray-900">Idea details</h2>
+            <p className="mt-1 mb-0 text-[13px] leading-relaxed text-gray-500">
+              Full submission from {selectedIdea?.name || 'this community member'}
+            </p>
+          </div>
         }
+        position="right"
+        width={640}
       >
         {selectedIdea && (
-          <div className="space-y-6 py-2">
-            <section className="space-y-3">
-              <SectionLabel>Description</SectionLabel>
-              <p className="m-0 text-[15px] leading-relaxed text-gray-700">{selectedIdea.description}</p>
-            </section>
-
-            <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-              <section className="space-y-4">
-                <SectionLabel>Submitter information</SectionLabel>
-                <dl className="m-0 space-y-4">
-                  <DetailItem label="Name" value={selectedIdea.author} />
-                  <DetailItem label="Email" value={selectedIdea.email} />
-                  <DetailItem label="Submitted" value={formatDate(selectedIdea.submittedDate)} />
-                </dl>
-              </section>
-              <section className="space-y-4">
-                <SectionLabel>Project details</SectionLabel>
-                <dl className="m-0 space-y-4">
-                  <DetailItem label="Category" value={selectedIdea.category} />
-                  <DetailItem label="Budget" value={formatCurrency(selectedIdea.estimatedBudget)} />
-                  <DetailItem label="Feasibility" value={`${selectedIdea.feasibilityScore}/10`} />
-                </dl>
-              </section>
+          <div className="space-y-6">
+            <div className="rounded-[20px] border border-gray-200 bg-white p-5">
+              <div className="mb-3 flex flex-wrap items-center gap-2">
+                <span className={pillClass(feasibilityTone[selectedIdea.feasibilityStatus] || 'neutral')}>
+                  {selectedIdea.feasibilityStatus || 'Pending'}
+                </span>
+                {selectedIdea.priority && (
+                  <span className={pillClass(priorityTone[selectedIdea.priority] || 'neutral')}>
+                    {selectedIdea.priority} priority
+                  </span>
+                )}
+                {selectedIdea.category && (
+                  <span className={pillClass('neutral')}>{selectedIdea.category}</span>
+                )}
+              </div>
+              <h3 className="m-0 font-serif text-xl leading-snug text-gray-900">
+                {selectedIdea.title || 'Untitled idea'}
+              </h3>
             </div>
 
-            <section className="space-y-3">
-              <SectionLabel>Community engagement</SectionLabel>
-              <div className="flex items-center gap-6">
-                <div className="flex items-center gap-2">
-                  <ThumbsUp size={16} className="text-primary-600" />
-                  <span className="text-sm text-gray-700">{selectedIdea.votes} votes</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <MessageSquare size={16} className="text-gray-400" />
-                  <span className="text-sm text-gray-700">{selectedIdea.comments} comments</span>
-                </div>
-              </div>
+            <section className="space-y-4">
+              <SectionLabel>Submitter</SectionLabel>
+              <dl className="m-0 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <DetailItem label="Name" value={selectedIdea.name} icon={UsersIcon} />
+                <DetailItem label="Community" value={selectedIdea.community} icon={MapPin} />
+                <DetailItem label="Beneficiaries" value={selectedIdea.beneficiary} icon={UsersIcon} />
+                <DetailItem label="Estimated budget" value={formatCurrency(selectedIdea.estimatedBudget)} icon={DollarSign} />
+              </dl>
             </section>
 
             <section className="space-y-3">
-              <SectionLabel>Tags</SectionLabel>
-              <div className="flex flex-wrap gap-2">
-                {selectedIdea.tags.map((tag, index) => (
-                  <span key={index} className={pillClass('neutral')}>
-                    {tag}
-                  </span>
-                ))}
-              </div>
+              <SectionLabel>Challenge / Problem</SectionLabel>
+              <p className="m-0 whitespace-pre-line text-[15px] leading-relaxed text-gray-700">
+                {selectedIdea.challenge || '—'}
+              </p>
             </section>
 
             <section className="space-y-3">
-              <SectionLabel>Feasibility assessment</SectionLabel>
-              <div className="h-2 w-full rounded-full bg-primary-100">
-                <div
-                  className="h-2 rounded-full bg-primary-600"
-                  style={{ width: `${selectedIdea.feasibilityScore * 10}%` }}
-                ></div>
-              </div>
-              <p className="m-0 text-sm text-gray-500">Score: {selectedIdea.feasibilityScore}/10</p>
+              <SectionLabel>Proposed solution</SectionLabel>
+              <p className="m-0 whitespace-pre-line text-[15px] leading-relaxed text-gray-700">
+                {selectedIdea.solution || '—'}
+              </p>
             </section>
+
+            <section className="space-y-4">
+              <SectionLabel>Meta</SectionLabel>
+              <dl className="m-0 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <DetailItem label="Submitted" value={formatDate(selectedIdea.createdAt)} icon={Clock3} />
+                <DetailItem label="Last updated" value={formatDate(selectedIdea.updatedAt)} icon={Clock3} />
+              </dl>
+            </section>
+
+            <div className="flex flex-col items-stretch gap-3 border-t border-gray-200 pt-5 sm:flex-row">
+              <Button className="flex-1" size="large" icon={<Target className="h-4 w-4" />} onClick={() => handleEdit(selectedIdea)}>
+                Edit idea
+              </Button>
+              <Button
+                className="flex-1"
+                size="large"
+                danger
+                icon={<TrashIcon className="h-4 w-4" />}
+                onClick={() => {
+                  setShowDetailsDrawer(false);
+                  setShowDeleteDialog(true);
+                }}
+              >
+                Delete
+              </Button>
+            </div>
           </div>
         )}
-      </Modal>
+      </Drawer>
+
+      <ConfirmDialog
+        isOpen={showDeleteDialog}
+        onClose={() => {
+          setShowDeleteDialog(false);
+          setSelectedIdea(null);
+        }}
+        onConfirm={handleDelete}
+        title="Delete community idea"
+        message={`Are you sure you want to delete "${selectedIdea?.title || 'this idea'}"? This action cannot be undone.`}
+        type="danger"
+        confirmText="Delete"
+        loading={isDeleting}
+      />
     </div>
   );
 }

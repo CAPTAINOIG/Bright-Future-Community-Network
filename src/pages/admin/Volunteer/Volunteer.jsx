@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+﻿import { useMemo, useState } from 'react';
 import {
   MagnifyingGlassIcon,
   PlusIcon,
@@ -13,7 +13,7 @@ import SimpleTable from '../../../components/admin/SimpleTable';
 import { motion } from 'framer-motion';
 import { Button, Input, Select, Tooltip } from 'antd';
 import { Activity, CheckCircle2, Clock3, MapPinned, UserCheck, XCircle } from 'lucide-react';
-import { PageIntro, StatCard, pillClass } from '../components/AdminUI';
+import { PageIntro, StatCard, pillClass, ViewToggle } from '../components/AdminUI';
 import { Toaster, toast } from 'sonner';
 import { VolunteerForm } from '../../../components/forms';
 import { getStatusBadge, statusOptions } from './utilsVolunteer';
@@ -45,6 +45,7 @@ const VolunteerManagement = () => {
   const [showEditDrawer, setShowEditDrawer] = useState(false);
   const [selectedVolunteer, setSelectedVolunteer] = useState(null);
   const [filtersOpen, setFiltersOpen] = useState(false)
+  const [viewMode, setViewMode] = useState('list')
 
   // const filteredVolunteers = useMemo(() => {
   //   const { page, limit, search, status } = filters;
@@ -330,6 +331,7 @@ const VolunteerManagement = () => {
               options={['All', 'Pending', 'Approved', 'Rejected'].map((option) => ({ value: option, label: option === 'All' ? 'All statuses' : option }))}
             />
             <Button onClick={() => setFiltersOpen(true)} size="large" icon={<FunnelIcon className="h-[18px] w-[18px]" />}>More filters</Button>
+            <ViewToggle viewMode={viewMode} onChange={setViewMode} />
             <Button
               size="large"
               icon={<ArrowDownTrayIcon className="h-[18px] w-[18px]" />}
@@ -344,21 +346,69 @@ const VolunteerManagement = () => {
         </div>
       </div>
 
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.4, delay: 0.2 }}
-      >
-        <SimpleTable
-          data={rawVolunteers}
-          columns={tableColumns}
-          loading={volunteersLoading}
-          pageSize={filters.limit}
-          emptyTitle="No volunteers found"
-          emptyDescription="Try adjusting your search or status filter."
-          keyField="_id"
-        />
-      </motion.div>
+      {viewMode === 'list' ? (
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4, delay: 0.2 }}
+        >
+          <SimpleTable
+            data={rawVolunteers}
+            columns={tableColumns}
+            loading={volunteersLoading}
+            pageSize={filters.limit}
+            emptyTitle="No volunteers found"
+            emptyDescription="Try adjusting your search or status filter."
+            keyField="_id"
+          />
+        </motion.div>
+      ) : (
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4, delay: 0.2 }}
+          className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+        >
+          {rawVolunteers.length === 0 && !volunteersLoading && (
+            <div className="col-span-full rounded-2xl border border-gray-200 bg-white p-12 text-center">
+              <p className="m-0 font-semibold text-gray-900">No volunteers found</p>
+              <p className="m-0 mt-1 text-sm text-gray-500">Try adjusting your search or status filter.</p>
+            </div>
+          )}
+          {rawVolunteers.map((v) => (
+            <article key={v._id} className="group flex flex-col rounded-2xl border border-gray-200 bg-white p-5 transition-transform hover:-translate-y-0.5 hover:border-gray-300 hover:shadow-sm">
+              <div className="mb-4 flex items-center gap-3">
+                <div className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-primary-50 text-sm font-bold text-primary-700">
+                  {v?.fullName?.split(' ').map((n) => n[0]).slice(0, 2).join('').toUpperCase() || '??'}
+                </div>
+                <div className="min-w-0">
+                  <p className="m-0 truncate font-semibold text-gray-900">{v?.fullName}</p>
+                  <p className="m-0 text-xs text-gray-500">ID: #{(v?._id ?? '').toString().slice(-6).toUpperCase()}</p>
+                </div>
+              </div>
+              <div className="space-y-1 text-xs text-gray-600">
+                {v?.email && <p className="m-0 truncate">{v.email}</p>}
+                {v?.phone && <p className="m-0">{v.phone}</p>}
+                {v?.community && <p className="m-0 capitalize text-gray-400">Community: {v.community}</p>}
+                {v?.availability && <p className="m-0 capitalize text-gray-400">Availability: {v.availability}</p>}
+              </div>
+              {Array.isArray(v?.skills) && v.skills.length > 0 && (
+                <div className="mt-3 flex flex-wrap gap-1">
+                  {v.skills.slice(0, 3).map((s, i) => <span key={i} className={pillClass('success')}>{s}</span>)}
+                </div>
+              )}
+              <div className="mt-auto flex items-center justify-between border-t border-gray-100 pt-4 mt-4">
+                <span className={getStatusBadge(v?.status)}>{v?.status}</span>
+                <div className="flex items-center gap-0.5">
+                  <Tooltip title="View details"><Button type="text" size="small" icon={<EyeIcon className="h-4 w-4" />} onClick={() => handleVolunteerDetails(v)} /></Tooltip>
+                  <Tooltip title="Edit volunteer"><Button type="text" size="small" icon={<PencilIcon className="h-4 w-4" />} onClick={() => handleVolunteerEdit(v)} /></Tooltip>
+                  <Tooltip title="Delete volunteer"><Button type="text" size="small" danger icon={<TrashIcon className="h-4 w-4" />} onClick={() => { setSelectedVolunteer(v); setShowDeleteDialog(true); }} /></Tooltip>
+                </div>
+              </div>
+            </article>
+          ))}
+        </motion.div>
+      )}
 
       <Drawer
         isOpen={showVolunteerDrawer}

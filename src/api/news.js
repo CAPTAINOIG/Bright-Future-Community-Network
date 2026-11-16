@@ -146,7 +146,7 @@ export const useDeleteNews = () => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (id) => {
-      const res = await axiosInstance.delete(`/news/admin/${id}`);
+      const res = await axiosInstance.delete(`/news/${id}`);
       return res.data;
     },
     onSuccess: () => {

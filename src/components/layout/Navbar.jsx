@@ -17,6 +17,7 @@ const navLinks = [
   {
     label: 'What We Do', children: [
       { label: 'Programmes', to: '/programmes', note: 'Long-term community initiatives' },
+      { label: 'My Programmes', to: '/my-programmes', note: 'Track your programme registrations' },
       { label: 'Projects', to: '/projects', note: 'Infrastructure and local impact' },
       { label: 'Community Ideas', to: '/community-ideas', note: 'Proposals from the community' },
     ]

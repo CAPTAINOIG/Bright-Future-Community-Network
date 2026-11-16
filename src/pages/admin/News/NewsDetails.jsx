@@ -67,8 +67,7 @@ const NewsDetails = ({ news, onEdit, onClose }) => {
     archived: 'neutral',
   };
 
-  const isPublished =
-    status === 'published' || news.published === true;
+  const isPublished = status === 'published' || news.published === true;
 
   const sourceUrl = news.sourceUrl || news.normalizedSourceUrl;
   const imageUrl = news.imageUrl || news.image;

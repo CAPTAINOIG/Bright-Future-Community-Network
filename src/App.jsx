@@ -13,6 +13,7 @@ import About from './pages/About/About';
 import Leadership from './pages/Leadership/Leadership';
 import Contact from './pages/Contact/Contact';
 import Programmes from './pages/Programmes/Programmes';
+import MyProgrammes from './pages/Programmes/MyProgrammes';
 import Projects from './pages/Projects/Projects';
 import Events from './pages/Events/Events';
 import News from './pages/News/News';
@@ -30,6 +31,8 @@ const Members = lazy(() => import('./pages/admin/Members'));
 const Volunteers = lazy(() => import('./pages/admin/Volunteers'));
 const AdminProjects = lazy(() => import('./pages/admin/Projects'));
 const AdminProgrammes = lazy(() => import('./pages/admin/Programmes'));
+const AdminProgrammeParticipants = lazy(() => import('./pages/admin/ProgrammeParticipants/ProgrammeParticipants'));
+const AdminProgrammeAttendance = lazy(() => import('./pages/admin/ProgrammeAttendance/ProgrammeAttendance'));
 const AdminEvents = lazy(() => import('./pages/admin/Events'));
 const AdminNews = lazy(() => import('./pages/admin/News'));
 const AdminGallery = lazy(() => import('./pages/admin/Gallery'));
@@ -155,6 +158,7 @@ export default function App() {
             <Route path="about" element={<About />} />
             <Route path="leadership" element={<Leadership />} />
             <Route path="programmes" element={<Programmes />} />
+            <Route path="my-programmes" element={<MyProgrammes />} />
             <Route path="projects" element={<Projects />} />
             <Route path="events" element={<Events />} />
             <Route path="news" element={<News />} />
@@ -215,6 +219,22 @@ export default function App() {
               element={
                 <Suspense fallback={<AdminFallback title="Loading programmes..." />}>
                   <AdminProgrammes />
+                </Suspense>
+              }
+            />
+            <Route
+              path="programme-participants"
+              element={
+                <Suspense fallback={<AdminFallback title="Loading participants..." />}>
+                  <AdminProgrammeParticipants />
+                </Suspense>
+              }
+            />
+            <Route
+              path="programme-attendance"
+              element={
+                <Suspense fallback={<AdminFallback title="Loading attendance..." />}>
+                  <AdminProgrammeAttendance />
                 </Suspense>
               }
             />

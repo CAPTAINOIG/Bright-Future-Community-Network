@@ -29,6 +29,7 @@ export const statusOptions = [
     { value: 'youth', label: 'Youth' },
     { value: 'health', label: 'Health' },
     { value: 'sports', label: 'Sports' },   
+    { value: 'wwe', label: 'WWE'},
     { value: 'technology', label: 'Technology' },
     { value: 'business', label: 'Business' },
     { value: 'entertainment', label: 'Entertainment' },

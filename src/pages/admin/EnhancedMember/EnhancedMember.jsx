@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+﻿import { useMemo, useState } from 'react';
 import {
   MagnifyingGlassIcon,
   PlusIcon,
@@ -13,7 +13,7 @@ import SimpleTable from '../../../components/admin/SimpleTable';
 import { motion } from 'framer-motion';
 import { Button, Input, Select, Tooltip } from 'antd';
 import { Activity, CalendarPlus, MapPinned, Users as UsersIcon } from 'lucide-react';
-import { PageIntro, StatCard, pillClass } from '../components/AdminUI';
+import { PageIntro, StatCard, pillClass, ViewToggle } from '../components/AdminUI';
 import { MoreFiltersDrawer } from '../components/MoreFiltersDrawer';
 import { exportCsv } from '../../../utils/exportCsv';
 import { useGetMember, useDeleteMember } from '../../../api/member';
@@ -42,6 +42,7 @@ const EnhancedMember = () => {
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [selectedMember, setSelectedMember] = useState(null);
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [viewMode, setViewMode] = useState('list');
 
   const { mutateAsync: deleteMember, isPending: isDeleteMemberLoading, isError: isDeleteMemberError } = useDeleteMember();
 
@@ -305,6 +306,7 @@ const EnhancedMember = () => {
             >
               More filters
             </Button>
+            <ViewToggle viewMode={viewMode} onChange={setViewMode} />
             <Button
               size="large"
               icon={<ArrowDownTrayIcon className="h-[18px] w-[18px]" />}
@@ -319,21 +321,68 @@ const EnhancedMember = () => {
         </div>
       </div>
 
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.4, delay: 0.2 }}
-      >
-        <SimpleTable
-          data={rawMembers}
-          columns={tableColumns}
-          loading={membersLoading}
-          pageSize={filters.limit}
-          emptyTitle="No members found"
-          emptyDescription="Try adjusting your search or status filter."
-          keyField="_id"
-        />
-      </motion.div>
+      {viewMode === 'list' ? (
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4, delay: 0.2 }}
+        >
+          <SimpleTable
+            data={rawMembers}
+            columns={tableColumns}
+            loading={membersLoading}
+            pageSize={filters.limit}
+            emptyTitle="No members found"
+            emptyDescription="Try adjusting your search or status filter."
+            keyField="_id"
+          />
+        </motion.div>
+      ) : (
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4, delay: 0.2 }}
+          className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+        >
+          {rawMembers.length === 0 && !membersLoading && (
+            <div className="col-span-full rounded-2xl border border-gray-200 bg-white p-12 text-center">
+              <p className="m-0 font-semibold text-gray-900">No members found</p>
+              <p className="m-0 mt-1 text-sm text-gray-500">Try adjusting your search or status filter.</p>
+            </div>
+          )}
+          {rawMembers.map((member) => (
+            <article key={member._id} className="group flex flex-col rounded-2xl border border-gray-200 bg-white p-5 transition-transform hover:-translate-y-0.5 hover:border-gray-300 hover:shadow-sm">
+              <div className="mb-4 flex items-center gap-3">
+                <div className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-primary-50 text-sm font-bold text-primary-700">
+                  {member?.fullName?.split(' ').map((n) => n[0]).slice(0, 2).join('').toUpperCase() || '??'}
+                </div>
+                <div className="min-w-0">
+                  <p className="m-0 truncate font-semibold text-gray-900">{member?.fullName}</p>
+                  <p className="m-0 text-xs text-gray-500">ID: #{(member?._id ?? '').toString().slice(-6).toUpperCase()}</p>
+                </div>
+              </div>
+              <div className="space-y-1 text-xs text-gray-600">
+                <p className="m-0 truncate">{member?.email}</p>
+                {member?.phone && <p className="m-0">{member?.phone}</p>}
+                {member?.location && <p className="m-0 text-gray-400">{member?.location} · {member?.community || ''}</p>}
+              </div>
+              {Array.isArray(member?.interests) && member.interests.length > 0 && (
+                <div className="mt-3 flex flex-wrap gap-1">
+                  {member.interests.slice(0, 3).map((i) => <span key={i} className={pillClass('success')}>{i}</span>)}
+                </div>
+              )}
+              <div className="mt-auto flex items-center justify-between pt-4 border-t border-gray-100 mt-4">
+                <span className={getStatusBadge(member?.isActive)}>{member?.isActive ? 'Active' : 'Inactive'}</span>
+                <div className="flex items-center gap-0.5">
+                  <Tooltip title="View details"><Button type="text" size="small" icon={<EyeIcon className="h-4 w-4" />} onClick={() => handleMemberDetails(member)} /></Tooltip>
+                  <Tooltip title="Edit member"><Button type="text" size="small" icon={<PencilIcon className="h-4 w-4" />} onClick={() => handleMemberEdit(member)} /></Tooltip>
+                  <Tooltip title="Delete member"><Button type="text" size="small" danger icon={<TrashIcon className="h-4 w-4" />} onClick={() => { setSelectedMember(member); setShowDeleteDialog(true); }} /></Tooltip>
+                </div>
+              </div>
+            </article>
+          ))}
+        </motion.div>
+      )}
 
       <Drawer
         isOpen={showMemberDrawer}
