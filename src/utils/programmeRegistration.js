@@ -3,6 +3,8 @@
  * Used by both the public registration flow and the admin screens.
  */
 
+import { Ban, CheckCircle2, CircleCheck, XCircle } from 'lucide-react';
+
 export const REGISTRATION_STATUSES = ['Pending', 'Approved', 'Rejected', 'Waitlisted', 'Cancelled'];
 
 export const REGISTRATION_STATUS_OPTIONS = ['All', ...REGISTRATION_STATUSES];
@@ -16,6 +18,39 @@ const registrationStatusTones = {
 };
 
 export const registrationStatusTone = (status) => registrationStatusTones[status] || 'neutral';
+
+/**
+ * A registration is active from the moment the user registers until an admin
+ * deactivates it. `isActive` defaults to true on the backend, so anything other
+ * than an explicit `false` is treated as active.
+ */
+export const getRegistrationIsActive = (registration) => registration?.isActive !== false;
+
+export const REGISTRATION_ACTIVE_OPTIONS = ['All', 'Active', 'Inactive'];
+
+/** Ring badge classes for a registration's active/inactive status. */
+export const registrationStatusBadge = (isActive) =>
+  `inline-flex items-center px-2.5 py-0.5 text-xs font-semibold rounded-full ring-1 ring-inset ${
+    isActive ? 'bg-primary-50 text-primary-700 ring-primary-200' : 'bg-red-50 text-red-700 ring-red-200'
+  }`;
+
+/** Dropdown options for toggling a registration active/inactive. */
+export const registrationStatusOptions = [
+  { value: true, label: 'Activate', icon: CircleCheck },
+  { value: false, label: 'Deactivate', icon: Ban },
+];
+
+/** Ring badge classes for attendance. */
+export const attendanceBadge = (attended) =>
+  `inline-flex items-center px-2.5 py-0.5 text-xs font-semibold rounded-full ring-1 ring-inset ${
+    attended ? 'bg-emerald-50 text-emerald-700 ring-emerald-200' : 'bg-red-50 text-red-700 ring-red-200'
+  }`;
+
+/** Dropdown options for marking attendance. */
+export const attendanceOptions = [
+  { value: true, label: 'Mark present', icon: CheckCircle2 },
+  { value: false, label: 'Mark absent', icon: XCircle },
+];
 
 export const attendanceStatusTone = (status) => {
   if (status === 'Present') return 'success';
@@ -108,6 +143,7 @@ export const getRegistrationProgrammeTitle = (registration) =>
   registration?.programmeName ||
   '—';
 
+  
 /**
  * Normalises the several list shapes an API response may arrive in:
  * `[...]`, `{ data: [...] }`, `{ data: { registrations: [...] } }`.

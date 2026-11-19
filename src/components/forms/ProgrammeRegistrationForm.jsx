@@ -2,8 +2,8 @@ import { Controller, useForm } from 'react-hook-form';
 import { CheckCircle2, ShieldCheck } from 'lucide-react';
 import { Button, FormField } from '../ui';
 import { useRegisterForProgramme } from '../../api/programmeRegistration';
-import { saveRegistrationProfile, getRegistrationProfile } from '../../utils/registrationProfile';
 import { AGE_RANGE_OPTIONS, GENDER_OPTIONS } from '../../utils/programmeRegistration';
+import { toast } from 'sonner';
 
 const ControlledField = ({ control, name, rules, ...props }) => (
   <Controller
@@ -17,21 +17,16 @@ const ControlledField = ({ control, name, rules, ...props }) => (
 );
 
 const ProgrammeRegistrationForm = ({ programme, onSuccess, onError }) => {
-  const saved = getRegistrationProfile();
   const { mutateAsync: registerForProgramme, isPending } = useRegisterForProgramme();
 
-  const {
-    control,
-    handleSubmit,
-    formState: { errors },
-  } = useForm({
+  const { control, handleSubmit, reset } = useForm({
     defaultValues: {
-      fullName: saved.fullName ?? '',
-      email: saved.email ?? '',
-      phone: saved.phone ?? '',
-      gender: saved.gender ?? '',
-      ageRange: saved.ageRange ?? '',
-      community: saved.community ?? '',
+      fullName: '',
+      email: '',
+      phone: '',
+      gender: '',
+      ageRange: '',
+      community: '',
       motivation: '',
       additionalAnswers: '',
       consent: false,
@@ -39,34 +34,26 @@ const ProgrammeRegistrationForm = ({ programme, onSuccess, onError }) => {
   });
 
   const onSubmit = async (data) => {
-    const payload = {
-      programmeId: programme._id,
-      fullName: data.fullName.trim(),
-      email: data.email.trim(),
-      phone: data.phone.trim(),
-      gender: data.gender,
-      ageRange: data.ageRange,
-      community: data.community.trim(),
-      motivation: data.motivation.trim(),
-      additionalAnswers: data.additionalAnswers?.trim() || '',
-      consent: true,
-    };
-
     try {
-      const res = await registerForProgramme(payload);
-      // Remember the personal details so the next registration prefills them.
-      saveRegistrationProfile({
-        fullName: payload.fullName,
-        email: payload.email,
-        phone: payload.phone,
-        gender: payload.gender,
-        ageRange: payload.ageRange,
-        community: payload.community,
+      const res = await registerForProgramme({
+        programmeId: programme._id,
+        fullName: data.fullName.trim(),
+        email: data.email.trim(),
+        phone: data.phone.trim(),
+        gender: data.gender,
+        ageRange: data.ageRange,
+        community: data.community.trim(),
+        motivation: data.motivation.trim(),
+        additionalAnswers: data.additionalAnswers?.trim() || '',
+        consent: true,
       });
-
+      toast.success('Registration successful');
       const registration = res?.data?.registration ?? res?.data ?? res ?? {};
+      reset();
       onSuccess?.(registration);
     } catch (error) {
+      console.log(error.message)
+      toast.error(error.message)
       onError?.(error);
     }
   };
@@ -230,7 +217,6 @@ const ProgrammeRegistrationForm = ({ programme, onSuccess, onError }) => {
   );
 };
 
-/** Success panel shown after a registration is submitted. */
 export const ProgrammeRegistrationSuccess = ({ registration, programme, onClose }) => {
   const reference = registration?.registrationNumber ?? registration?.reference;
   const status = registration?.status ?? 'Pending';

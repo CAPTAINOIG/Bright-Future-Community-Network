@@ -1,75 +1,18 @@
 import { useMemo, useState } from 'react';
-import {
-  MagnifyingGlassIcon,
-  PlusIcon,
-  FunnelIcon,
-  ArrowDownTrayIcon,
-  EyeIcon,
-  PencilIcon,
-  TrashIcon,
-  CalendarDaysIcon,
-  MapPinIcon,
-  UserGroupIcon,
-} from '@heroicons/react/24/outline';
+import { MagnifyingGlassIcon, PlusIcon, FunnelIcon, ArrowDownTrayIcon, EyeIcon, PencilIcon, TrashIcon, CalendarDaysIcon } from '@heroicons/react/24/outline';
 import { Drawer, ConfirmDialog, Dropdown } from '../../../components/ui';
 import SimpleTable from '../../../components/admin/SimpleTable';
 import { motion } from 'framer-motion';
 import { Button, Input, Select, Tooltip } from 'antd';
 import { Toaster, toast } from 'sonner';
-import {
-  Activity as ActivityIcon,
-  BookOpen as BookOpenIcon,
-  CalendarClock as CalendarClockIcon,
-  CalendarDays,
-  Users as UsersIcon,
-  MapPin,
-  DollarSign,
-  Clock3,
-} from 'lucide-react';
+import { Activity as ActivityIcon, BookOpen as BookOpenIcon, CalendarClock as CalendarClockIcon, CalendarDays, Users as UsersIcon, MapPin, DollarSign } from 'lucide-react';
 import { PageIntro, StatCard, pillClass, ViewToggle } from '../components/AdminUI';
 import { MoreFiltersDrawer } from '../components/MoreFiltersDrawer';
 import { ProgrammeForm, EditProgrammeForm } from '../../../components/forms';
 import ProgrammeDetails from './ProgrammeDetails';
 import { useGetPrograms, useUpdateProgram, useDeleteProgram } from '../../../api/program';
 import { exportCsv } from '../../../utils/exportCsv';
-
-const programmeTypeOptions = [
-  'Seminar',
-  'Training',
-  'Workshop',
-  'Conference',
-  'Outreach',
-  'Community Engagement',
-  'Mentorship',
-  'others',
-];
-
-const statusOptions = ['Pending', 'Ongoing', 'Completed', 'Cancelled'];
-
-const statusTone = {
-  Ongoing: 'success',
-  Pending: 'warning',
-  Completed: 'neutral',
-  Cancelled: 'danger',
-};
-
-const formatCurrency = (amount) => {
-  if (amount === undefined || amount === null || amount === '') return '—';
-  return new Intl.NumberFormat('en-NG', {
-    style: 'currency',
-    currency: 'NGN',
-    minimumFractionDigits: 0,
-  }).format(Number(amount));
-};
-
-const formatDate = (dateString) => {
-  if (!dateString) return '—';
-  return new Date(dateString).toLocaleDateString('en-US', {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-  });
-};
+import { formatCurrency, formatDate, programmeTypeOptions, statusOptions, statusTone } from './UtilsProgramme';
 
 export default function ProgrammeManagement() {
   const [filters, setFilters] = useState({
@@ -83,11 +26,8 @@ export default function ProgrammeManagement() {
   });
 
   const { data: response, isPending: programmesLoading } = useGetPrograms(filters);
-  const rawProgrammes = Array.isArray(response?.data?.programmes)
-    ? response.data.programmes
-    : Array.isArray(response?.data?.program)
-      ? response.data.program
-      : [];
+  const rawProgrammes = Array.isArray(response?.data?.programmes) ? response.data.programmes
+    : Array.isArray(response?.data?.program)  ? response.data.program : [];
   const pagination = response?.data?.pagination;
 
   const { mutateAsync: updateProgram } = useUpdateProgram();
@@ -551,12 +491,19 @@ export default function ProgrammeManagement() {
             options: coordinatorOptions,
             description: 'Filter programmes by their coordinator',
           },
+          {
+            key: 'location',
+            label: 'Location',
+            placeholder: 'All locations',
+            options: locationOptions,
+            description: 'Filter programmes by their location',
+          },
         ]}
-        filterValues={{ coordinator: filters.coordinator ?? 'All' }}
+        filterValues={{ coordinator: filters.coordinator ?? 'All', location: filters.location ?? 'All' }}
         onFilterChange={(key, value) =>
           setFilters((prev) => ({ ...prev, page: 1, [key]: value === 'All' ? undefined : value }))
         }
-        onReset={() => setFilters((prev) => ({ ...prev, page: 1, coordinator: undefined }))}
+        onReset={() => setFilters((prev) => ({ ...prev, page: 1, coordinator: undefined, location: undefined }))}
         title="Programme filters"
         subtitle="Refine your programme search with additional filters"
         activeFilterCount={activeFilterCount}

@@ -13,7 +13,6 @@ import About from './pages/About/About';
 import Leadership from './pages/Leadership/Leadership';
 import Contact from './pages/Contact/Contact';
 import Programmes from './pages/Programmes/Programmes';
-import MyProgrammes from './pages/Programmes/MyProgrammes';
 import Projects from './pages/Projects/Projects';
 import Events from './pages/Events/Events';
 import News from './pages/News/News';
@@ -158,7 +157,6 @@ export default function App() {
             <Route path="about" element={<About />} />
             <Route path="leadership" element={<Leadership />} />
             <Route path="programmes" element={<Programmes />} />
-            <Route path="my-programmes" element={<MyProgrammes />} />
             <Route path="projects" element={<Projects />} />
             <Route path="events" element={<Events />} />
             <Route path="news" element={<News />} />

@@ -1,34 +1,66 @@
-import { Mail, MapPin, Phone, Ticket, UserRound } from 'lucide-react';
+import { Mail, MapPin, Pencil, Phone, Ticket, Trash2, UserRound } from 'lucide-react';
 import { Button } from 'antd';
-import { SectionLabel, DetailItem, pillClass } from '../components/AdminUI';
+import { Dropdown } from '../../../components/ui';
+import { SectionLabel, DetailItem } from '../components/AdminUI';
 import {
+  attendanceBadge,
+  attendanceOptions,
   formatRegistrationDate,
   formatRegistrationDateTime,
-  getRegistrationAttendanceStatus,
+  getRegistrationIsActive,
   getRegistrationProgramme,
   getRegistrationProgrammeTitle,
-  registrationStatusTone,
+  registrationStatusBadge,
+  registrationStatusOptions,
 } from '../../../utils/programmeRegistration';
 
 /**
  * Full registration profile for a single participant, shown in the admin
- * "Programme Participants" drawer so an administrator can review a submission
- * before approving, rejecting or waitlisting it.
+ * "Programme Participants" drawer. A registration is active from the moment it
+ * is made; the status and attendance badges are clickable to change them here.
  */
-const ParticipantDetails = ({ registration, onApprove, onReject, onWaitlist, onClose }) => {
+const ParticipantDetails = ({ registration, onEdit, onRemove, onChangeStatus, onChangeAttendance, onClose }) => {
   if (!registration) return null;
 
   const programme = getRegistrationProgramme(registration);
-  const attendance = getRegistrationAttendanceStatus(registration);
+  const active = getRegistrationIsActive(registration);
+  const attended = registration.attended === true;
   const reference = registration.registrationNumber ?? registration.reference;
 
   return (
     <div className="space-y-6">
       <header className="flex flex-wrap items-center gap-2">
-        <span className={pillClass(registrationStatusTone(registration.status))}>
-          {registration.status || 'Pending'}
-        </span>
-        {attendance && <span className={pillClass(attendance === 'Present' ? 'success' : 'danger')}>{attendance}</span>}
+        <Dropdown
+          items={registrationStatusOptions
+            .filter((option) => option.value !== active)
+            .map((option) => ({
+              key: option.value,
+              label: option.label,
+              icon: option.icon,
+              onClick: () => onChangeStatus?.(registration, option.value),
+            }))}
+          trigger={
+            <span title="Change status" className={registrationStatusBadge(active)}>
+              {active ? 'Active' : 'Inactive'}
+            </span>
+          }
+        />
+        <Dropdown
+          align="left"
+          items={attendanceOptions
+            .filter((option) => option.value !== attended)
+            .map((option) => ({
+              key: option.value,
+              label: option.label,
+              icon: option.icon,
+              onClick: () => onChangeAttendance?.(registration, option.value),
+            }))}
+          trigger={
+            <span title="Mark attendance" className={attendanceBadge(attended)}>
+              {attended ? 'Present' : 'Absent'}
+            </span>
+          }
+        />
         {reference && (
           <span className="inline-flex items-center gap-1.5 rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-semibold text-gray-600 ring-1 ring-inset ring-gray-200">
             <Ticket size={12} /> {reference}
@@ -42,8 +74,6 @@ const ParticipantDetails = ({ registration, onApprove, onReject, onWaitlist, onC
           <DetailItem label="Full name" value={registration.fullName} icon={UserRound} />
           <DetailItem label="Email" value={registration.email} icon={Mail} />
           <DetailItem label="Phone" value={registration.phone} icon={Phone} />
-          <DetailItem label="Gender" value={registration.gender} />
-          <DetailItem label="Age range" value={registration.ageRange} />
           <DetailItem label="Community" value={registration.community} icon={MapPin} />
         </dl>
       </section>
@@ -56,59 +86,16 @@ const ParticipantDetails = ({ registration, onApprove, onReject, onWaitlist, onC
           <DetailItem label="Programme date" value={formatRegistrationDate(programme?.startDate)} />
           <DetailItem label="Location" value={programme?.location} icon={MapPin} />
           <DetailItem label="Registered on" value={formatRegistrationDateTime(registration.createdAt)} />
-          <DetailItem label="Attendance" value={attendance || 'Not marked'} />
+          <DetailItem label="Attendance" value={attended ? 'Present' : 'Absent'} />
         </dl>
       </section>
 
-      <section className="space-y-3">
-        <SectionLabel>Registration responses</SectionLabel>
-        <div className="rounded-2xl border border-gray-200 bg-white p-4">
-          <p className="m-0 text-xs font-semibold uppercase tracking-wider text-gray-500">
-            Why they want to participate
-          </p>
-          <p className="mb-0 mt-2 whitespace-pre-line text-[15px] leading-relaxed text-gray-700">
-            {registration.motivation || '—'}
-          </p>
-        </div>
-        <div className="rounded-2xl border border-gray-200 bg-white p-4">
-          <p className="m-0 text-xs font-semibold uppercase tracking-wider text-gray-500">
-            Relevant experience / additional information
-          </p>
-          <p className="mb-0 mt-2 whitespace-pre-line text-[15px] leading-relaxed text-gray-700">
-            {registration.additionalAnswers || '—'}
-          </p>
-        </div>
-      </section>
-
-      {(registration.adminRemarks || registration.reviewedBy || registration.reviewedAt) && (
-        <section className="space-y-4">
-          <SectionLabel>Review</SectionLabel>
-          <dl className="m-0 grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <DetailItem label="Reviewed by" value={registration.reviewedBy} />
-            <DetailItem label="Reviewed at" value={formatRegistrationDateTime(registration.reviewedAt)} />
-          </dl>
-          {registration.adminRemarks && (
-            <div className="rounded-2xl border border-gray-200 bg-white p-4">
-              <p className="m-0 text-xs font-semibold uppercase tracking-wider text-gray-500">
-                Admin remarks
-              </p>
-              <p className="mb-0 mt-2 whitespace-pre-line text-[15px] leading-relaxed text-gray-700">
-                {registration.adminRemarks}
-              </p>
-            </div>
-          )}
-        </section>
-      )}
-
       <div className="flex flex-wrap gap-2 border-t border-gray-100 pt-5">
-        <Button type="primary" shape="round" onClick={() => onApprove?.(registration)}>
-          Approve
+        <Button type="primary" shape="round" icon={<Pencil size={15} />} onClick={() => onEdit?.(registration)}>
+          Edit participant
         </Button>
-        <Button shape="round" onClick={() => onWaitlist?.(registration)}>
-          Waitlist
-        </Button>
-        <Button danger shape="round" onClick={() => onReject?.(registration)}>
-          Reject
+        <Button danger shape="round" icon={<Trash2 size={15} />} onClick={() => onRemove?.(registration)}>
+          Remove
         </Button>
         <Button type="text" shape="round" onClick={onClose}>
           Close

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { Calendar, CheckCircle2, Clock, DollarSign, HeartHandshake, MapPin, Plus, Tag, Target, Users, X } from 'lucide-react';
+import { Calendar, CheckCircle2, HeartHandshake, MapPin, Plus, Tag, Target, Users, X } from 'lucide-react';
 import { Button } from '../ui';
 import { toast } from 'sonner';
 import { useCreateProgram } from '../../api/program';

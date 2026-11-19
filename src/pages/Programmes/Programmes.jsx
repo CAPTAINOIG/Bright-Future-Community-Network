@@ -2,6 +2,7 @@ import { useState } from 'react';
 import {
   BookOpen,
   CalendarDays,
+  CheckCircle2,
   DollarSign,
   Folder,
   GraduationCap,
@@ -27,9 +28,6 @@ import {
   toRegistrationArray,
 } from '../../utils/programmeRegistration';
 
-/* Visual identity per programme type: accent gradient for the card header,
-   icon badge colors, and the icon itself. Falls back to 'others' for unknown
-   types so every backend record looks intentional. */
 const TYPE_META = {
   Seminar: { icon: BookOpen, gradient: 'from-sky-500 to-blue-600', badge: 'bg-sky-50 text-sky-700', ring: 'ring-sky-100' },
   Training: { icon: Lightbulb, gradient: 'from-primary-500 to-primary-700', badge: 'bg-primary-50 text-primary-700', ring: 'ring-primary-100' },
@@ -80,8 +78,8 @@ const RegistrationCTA = ({ programme, registration, onRegister }) => {
           </span>
         </div>
         <div className="mt-4">
-          <Button to="/my-programmes" variant="secondary" size="md" fullWidth>
-            View in My Programmes
+          <Button variant="secondary" size="md" fullWidth disabled icon={CheckCircle2}>
+            Registered
           </Button>
         </div>
       </div>
@@ -124,8 +122,6 @@ const Programmes = () => {
   const { data: myRegistrationsResponse } = useGetMyProgrammeRegistrations({ email });
   const myRegistrations = toRegistrationArray(myRegistrationsResponse);
 
-  // Show all non-cancelled programmes so the page never feels empty. The
-  // "Register" button is still gated per-programme by isRegistrationOpen().
   const liveProgrammes = (response?.data?.programmes ?? [])
     .filter((programme) => programme.status !== 'Cancelled')
     .sort((a, b) => new Date(b.startDate) - new Date(a.startDate));
@@ -295,8 +291,8 @@ const Programmes = () => {
                         </div>
                         {existing && existing.status !== 'Cancelled' ? (
                           <div className="sm:flex-1">
-                            <Button to="/my-programmes" variant="primary" fullWidth>
-                              My Programmes
+                            <Button variant="primary" fullWidth disabled icon={CheckCircle2}>
+                              Registered
                             </Button>
                           </div>
                         ) : open ? (

@@ -96,7 +96,7 @@ const AttendanceHistory = ({ registration }) => {
   );
 };
 
-export default function ProgrammeAttendance() {
+const ProgrammeAttendance = () => {
   const [programmeId, setProgrammeId] = useState(undefined);
   const [search, setSearch] = useState('');
   const [attendanceFilter, setAttendanceFilter] = useState('All');
@@ -385,3 +385,5 @@ export default function ProgrammeAttendance() {
     </div>
   );
 }
+
+export default ProgrammeAttendance;

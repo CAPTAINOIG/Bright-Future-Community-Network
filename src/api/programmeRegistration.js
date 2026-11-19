@@ -22,14 +22,20 @@ export const PROGRAMME_REGISTRATION_ENDPOINTS = {
   // GET — single registration by id
   byId: (registrationId) => `/program/registrations/${registrationId}`, // PLACEHOLDER path
 
+  // PUT — admin: edit a participant's registration details
+  update: (registrationId) => `/program/registrations/${registrationId}`, // PLACEHOLDER path
+
+  // DELETE — admin: remove a participant's registration
+  remove: (registrationId) => `/program/registrations/${registrationId}`, // PLACEHOLDER path
+
   // PATCH — approve / reject / waitlist (body: { status, adminRemarks })
   status: (registrationId) => `/program/registrations/${registrationId}/status`, // PLACEHOLDER path
 
+  // GET - it belongs to every name who participated in any of the programs
+  participants: '/program/registrations/participants',
+
   // PATCH — user cancels their own registration
   cancel: (registrationId) => `/program/registrations/${registrationId}/cancel`, // PLACEHOLDER path
-
-  // GET — dashboard statistics for the participants page
-  stats: '/program/registrations/stats', // PLACEHOLDER path
 
   // GET / POST — attendance for a programme (mark present/absent)
   attendance: (programmeId) => `/program/${programmeId}/attendance`, // PLACEHOLDER path
@@ -45,10 +51,9 @@ const ATTENDANCE_KEY = ['programmeAttendance'];
 const invalidateRegistrationData = (queryClient) => {
   queryClient.invalidateQueries({ queryKey: REGISTRATION_KEY });
   queryClient.invalidateQueries({ queryKey: ATTENDANCE_KEY });
+  queryClient.invalidateQueries({ queryKey: ['participant'] });
   queryClient.invalidateQueries({ queryKey: ['program'] });
 };
-
-/* ────────────────────────────── Public ────────────────────────────── */
 
 /** Register the current user for a programme. */
 export const useRegisterForProgramme = () => {
@@ -106,9 +111,6 @@ export const useCancelProgrammeRegistration = () => {
   });
 };
 
-/* ─────────────────────────────── Admin ────────────────────────────── */
-
-/** All registrations across programmes. */
 export const useGetAllProgrammeRegistrations = (params = {}) => {
   const { page = 1, limit = 10, search = '', status, programmeId, from, to } = params;
 
@@ -131,15 +133,25 @@ export const useGetAllProgrammeRegistrations = (params = {}) => {
   });
 };
 
-/** Registration dashboard statistics. */
-export const useGetRegistrationStats = () =>
-  useQuery({
-    queryKey: [...REGISTRATION_KEY, 'stats'],
+export const useGetAllProgrammeParticipants = (params = {}) => {
+  const { page = 1, limit = 10, search = '', status, fullName, community, attended } = params;
+  const queryParams = { page, limit };
+  if (search) queryParams.search = search;
+  if (status && status !== 'All') queryParams.status = status;
+  if (fullName && fullName !== 'All') queryParams.fullName = fullName;
+  if (community && community !== 'All') queryParams.community = community;
+  if (attended && attended !== 'All') queryParams.attended = attended;
+
+  return useQuery({
+    queryKey: ['participant', queryParams],
     queryFn: async () => {
-      const res = await axiosInstance.get(PROGRAMME_REGISTRATION_ENDPOINTS.stats);
+      const res = await axiosInstance.get(PROGRAMME_REGISTRATION_ENDPOINTS.participants, {
+        params: queryParams,
+      });
       return res.data;
-    },
-  });
+    }
+  })
+}
 
 const setRegistrationStatus = ({ registrationId, status, adminRemarks }) =>
   axiosInstance
@@ -158,6 +170,50 @@ export const useUpdateRegistrationStatus = () => {
 export const useApproveRegistration = useUpdateRegistrationStatus;
 export const useRejectRegistration = useUpdateRegistrationStatus;
 export const useWaitlistRegistration = useUpdateRegistrationStatus;
+
+/** Update a participant's registration details (admin). */
+export const useUpdateProgrammeRegistration = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ registrationId, ...payload }) => {
+      const res = await axiosInstance.put(
+        PROGRAMME_REGISTRATION_ENDPOINTS.update(registrationId),
+        payload,
+      );
+      return res.data;
+    },
+    onSuccess: () => invalidateRegistrationData(queryClient),
+  });
+};
+
+/** Delete a participant's registration (admin). */
+export const useDeleteProgrammeRegistration = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (registrationId) => {
+      const res = await axiosInstance.delete(
+        PROGRAMME_REGISTRATION_ENDPOINTS.remove(registrationId),
+      );
+      return res.data;
+    },
+    onSuccess: () => invalidateRegistrationData(queryClient),
+  });
+};
+
+/** Activate / deactivate a participant's registration (admin). */
+export const useSetRegistrationActive = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ registrationId, isActive }) => {
+      const res = await axiosInstance.put(
+        PROGRAMME_REGISTRATION_ENDPOINTS.update(registrationId),
+        { isActive },
+      );
+      return res.data;
+    },
+    onSuccess: () => invalidateRegistrationData(queryClient),
+  });
+};
 
 /* ───────────────────────────── Attendance ─────────────────────────── */
 
@@ -181,6 +237,24 @@ export const useMarkProgrammeAttendance = () => {
       const res = await axiosInstance.post(
         PROGRAMME_REGISTRATION_ENDPOINTS.attendance(programmeId),
         { registrationId, status, remarks },
+      );
+      return res.data;
+    },
+    onSuccess: () => invalidateRegistrationData(queryClient),
+  });
+};
+
+/**
+ * Mark a single registration present/absent directly from the participants list.
+ * Uses the live endpoint: PATCH /program/registrations/:registrationId/attendance
+ */
+export const useSetRegistrationAttendance = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ registrationId, attended }) => {
+      const res = await axiosInstance.patch(
+        PROGRAMME_REGISTRATION_ENDPOINTS.registrationAttendance(registrationId),
+        { attended },
       );
       return res.data;
     },
