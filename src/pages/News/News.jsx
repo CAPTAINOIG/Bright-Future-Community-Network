@@ -78,8 +78,6 @@ const formatShortDate = (dateString) => {
   });
 };
 
-/* ── Reusable components ──────────────────────────────────── */
-
 const Thumb = ({
   article,
   alt = "",
@@ -162,8 +160,6 @@ const ViewCount = ({ article }) => {
     </span>
   );
 };
-
-/* ── Story layouts ─────────────────────────────────────────── */
 
 const LeadStory = ({ article }) => (
   <article>
@@ -299,8 +295,6 @@ const StoryCard = ({ article }) => (
   </article>
 );
 
-/* ── Skeleton ──────────────────────────────────────────────── */
-
 const Skeleton = () => (
   <div aria-busy="true" aria-label="Loading news" className="animate-pulse">
     <div className="grid gap-8 lg:grid-cols-12">
@@ -354,8 +348,6 @@ const Message = ({ tone = "neutral", title, children, action }) => (
     {action}
   </div>
 );
-
-/* ── Pagination ────────────────────────────────────────────── */
 
 const getPageNumbers = (currentPage, totalPages) => {
   const pages = new Set([
@@ -445,10 +437,6 @@ const Pagination = ({ page, pagination, onPageChange }) => {
   );
 };
 
-/* ═══════════════════════════════════════════════════════════ */
-/* News page                                                  */
-/* ═══════════════════════════════════════════════════════════ */
-
 const News = () => {
   const [searchInput, setSearchInput] = useState("");
   const search = useDebouncedValue(searchInput);
@@ -491,7 +479,6 @@ const News = () => {
     scrollToTop();
   };
 
-  // Set document title
   useEffect(() => {
     document.title = "BFCN Newsroom — Bright Future Community Network";
     return () => {
@@ -508,7 +495,6 @@ const News = () => {
 
   return (
     <div className="min-h-screen bg-white">
-      {/* ── Masthead ── */}
       <header className="bg-primary-900">
         <div className="container-main py-14 md:py-20">
           <p className="m-0 mb-3 text-sm font-medium text-accent-300">
@@ -564,7 +550,6 @@ const News = () => {
         </div>
       </header>
 
-      {/* ── Category navigation ── */}
       <nav
         aria-label="News categories"
         className="sticky top-0 z-20 border-b border-gray-200 bg-white/95 backdrop-blur"

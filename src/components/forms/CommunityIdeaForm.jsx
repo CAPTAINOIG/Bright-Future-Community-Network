@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { FormField, toast, Button } from '../ui';
 import { useCreateCommunityIdea, useUpdateCommunityIdea } from '../../api/communityIdea';
+import { Toaster } from 'sonner';
 
 const categoryOptions = [
   'Health',
@@ -78,15 +79,13 @@ const CommunityIdeaForm = ({ idea, onClose, onSubmitted }) => {
         await updateCommunityIdea({ id: idea._id, ...payload });
         toast.success('Community idea updated successfully!');
       } else {
-       const res = await createCommunityIdea(payload);
-       console.log(res)
+        const res = await createCommunityIdea(payload);
         toast.success('Community idea submitted successfully!');
       }
 
       setSubmitted(true);
       onSubmitted?.({ idea, ...data });
     } catch (error) {
-      console.log(error)
       toast.error(
         error?.response?.data?.message || error?.message || 'Something went wrong. Please try again.'
       );
@@ -115,6 +114,7 @@ const CommunityIdeaForm = ({ idea, onClose, onSubmitted }) => {
 
   return (
     <div>
+      <Toaster position='right-top' />
       {submitted ? (
         <div className="py-8 text-center">
           <div className="mx-auto mb-5 grid h-16 w-16 place-items-center rounded-full bg-primary-50 text-primary-600 ring-1 ring-inset ring-primary-100">

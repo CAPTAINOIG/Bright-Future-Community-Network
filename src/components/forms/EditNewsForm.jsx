@@ -45,8 +45,7 @@ const EditNewsForm = ({ article, onClose, onSubmitted }) => {
       onSubmitted?.();
       onClose?.();
     } catch (error) {
-      console.error('Form submission error:', error);
-      toast.error(error.response?.data?.message || error?.message || 'Something went wrong. Please try again.');
+      toast.error(error.response?.data?.message || error?.message || 'Failed to update article.');
     }
   };
 

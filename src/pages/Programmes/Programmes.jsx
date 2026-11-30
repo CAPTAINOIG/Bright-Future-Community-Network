@@ -27,6 +27,7 @@ import {
   registrationStatusTone,
   toRegistrationArray,
 } from '../../utils/programmeRegistration';
+import { Toaster } from 'sonner';
 
 const TYPE_META = {
   Seminar: { icon: BookOpen, gradient: 'from-sky-500 to-blue-600', badge: 'bg-sky-50 text-sky-700', ring: 'ring-sky-100' },
@@ -152,6 +153,7 @@ const Programmes = () => {
   return (
     <div>
       {/* Hero */}
+      <Toaster position='top-right' />
       <section className="relative overflow-hidden bg-primary-900">
         <div className="absolute -right-40 -top-40 w-[520px] h-[520px] rounded-full bg-primary-700/50 blur-3xl" aria-hidden="true" />
         <div className="container-main relative py-20 md:py-28">
@@ -312,7 +314,6 @@ const Programmes = () => {
         </div>
       </section>
 
-      {/* Live programme detail drawer with the registration call-to-action */}
       <Drawer
         isOpen={Boolean(detailProgramme)}
         onClose={() => setDetailProgramme(null)}

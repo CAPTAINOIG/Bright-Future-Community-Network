@@ -47,23 +47,6 @@ const VolunteerManagement = () => {
   const [filtersOpen, setFiltersOpen] = useState(false)
   const [viewMode, setViewMode] = useState('list')
 
-  // const filteredVolunteers = useMemo(() => {
-  //   const { page, limit, search, status } = filters;
-  //   const term = search.trim().toLowerCase();
-  //   return rawVolunteers.filter((v) => {
-  //     const skills = Array.isArray(v?.skills) ? v.skills.join(' ') : '';
-  //     const matchesSearch =
-  //       !term ||
-  //       v?.fullName?.toLowerCase()?.includes(term) ||
-  //       v?.email?.toLowerCase()?.includes(term) ||
-  //       v?.community?.toLowerCase()?.includes(term) ||
-  //       v?.reason?.toLowerCase()?.includes(term) ||
-  //       skills.toLowerCase().includes(term);
-  //     const matchesStatus = status === undefined || v?.status === status;
-  //     return matchesSearch && matchesStatus;
-  //   });
-  // }, [rawVolunteers, filters]);
-
   const totalVolunteers = total ?? rawVolunteers.length;
   const activeCount = useMemo(() => rawVolunteers.filter((v) => v?.isActive === true).length, [rawVolunteers]);
   const pendingCount = useMemo(() => rawVolunteers.filter((v) => v?.status === 'Pending').length, [rawVolunteers]);

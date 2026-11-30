@@ -40,7 +40,6 @@ const EditCommunityIdeaForm = ({ idea, onClose, onSubmitted }) => {
       onSubmitted?.(res?.data);
       onClose?.();
     } catch (error) {
-      console.log(error);
       toast.error(
         error?.response?.data?.message || error?.message || 'Failed to update community idea.'
       );

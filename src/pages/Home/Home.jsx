@@ -5,6 +5,8 @@ import { events, impactQuotes, news, programmes, projects, stats } from './dummy
 import { JoinForm } from '../../components/forms';
 import { useState } from 'react';
 import heroVideo from '../../assets/video.mp4';
+import { useGetProject } from '../../api/project';
+import { getProjectImages } from '../admin/Project/utilsProjects';
 
 const MediaImage = ({ src, alt, Fallback }) => (
   <div className="relative aspect-[16/10] overflow-hidden bg-gradient-to-br from-primary-50 to-primary-100">
@@ -25,6 +27,17 @@ const MediaImage = ({ src, alt, Fallback }) => (
 );
 
 const Home = () => {
+  // const [searchInput, setSearchInput] = useState('');
+  // const search = useDebouncedValue(searchInput);
+  const [filter, setFilter] = useState('All');
+  const [page, setPage] = useState(1);
+  const [selectedProject, setSelectedProject] = useState(null);
+
+  const { data: response, isPending, isError } = useGetProject({
+    params: {page}});
+
+  const project = response?.data?.projects ?? [];
+  const pagination = response?.data?.pagination ?? {};
   const [showJoinDrawer, setShowJoinDrawer] = useState(false);
 
   return (
@@ -112,22 +125,20 @@ const Home = () => {
             <Button to="/projects" variant="secondary" iconRight={ArrowRight} className="shrink-0">View all projects</Button>
           </div>
           <ScrollReveal animation="stagger-children" className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {projects.map((p) => (
+            {project.slice(0, 3).map((p) => (
               <Card key={p.id} variant="elevated">
-                <MediaImage src={p.image} alt={p.title} Fallback={Briefcase} />
+                <MediaImage src={getProjectImages(p)[0]} alt={p.title} Fallback={Briefcase} />
                 <Card.Body>
                   <div className="mb-4"><Badge.Status status={p.status} /></div>
-                  <Card.Title>{p.title}</Card.Title>
-                  <Card.Text>{p.description}</Card.Text>
-                  <Card.Meta><Card.MetaItem icon={Users}>{p.beneficiaries}</Card.MetaItem></Card.Meta>
+                  <Card.Title>{p?.title}</Card.Title>
+                  <Card.Text className='line-clamp-2'>{p?.description}</Card.Text>
+                  <Card.Meta><Card.MetaItem icon={Users}>{p?.beneficiaries}</Card.MetaItem></Card.Meta>
                 </Card.Body>
               </Card>
             ))}
           </ScrollReveal>
         </div>
       </section>
-
-      {/* Events */}
       <section className="py-20 md:py-28 bg-gray-50">
         <div className="container-main">
           <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-6 mb-12">

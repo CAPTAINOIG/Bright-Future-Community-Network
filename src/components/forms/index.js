@@ -5,4 +5,6 @@ export { default as EditMemberForm } from './EditMemberForm';
 export { default as ProgrammeForm } from './ProgrammeForm';
 export { default as EditProgrammeForm } from './EditProgrammeForm';
 export { default as EditParticipantForm } from './EditParticipantForm';
+export { default as EditProjectForm } from './EditProjectForm';
+export { default as EditMediaForm } from './EditMediaForm';
 export { default as CommunityIdeaForm } from './CommunityIdeaForm';

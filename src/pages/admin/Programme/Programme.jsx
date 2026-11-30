@@ -26,6 +26,7 @@ export default function ProgrammeManagement() {
   });
 
   const { data: response, isPending: programmesLoading } = useGetPrograms(filters);
+  console.log(response)
   const rawProgrammes = Array.isArray(response?.data?.programmes) ? response.data.programmes
     : Array.isArray(response?.data?.program)  ? response.data.program : [];
   const pagination = response?.data?.pagination;
@@ -103,16 +104,19 @@ export default function ProgrammeManagement() {
     if (!selectedProgramme?._id) return;
     try {
       const res = await deleteProgram(selectedProgramme._id);
+      console.log(res)
       toast.success(res?.message || 'Programme deleted successfully!');
       setShowDeleteDialog(false);
       setSelectedProgramme(null);
     } catch (error) {
+      console.log(error.response)
       toast.error(error?.response?.data?.message || 'Failed to delete programme.');
     }
   };
 
   const ProgrammeActions = ({ programme }) => (
     <div className="flex items-center gap-0.5">
+      <Toaster position='top-right' />
       <Tooltip title="View details">
         <Button
           type="text"

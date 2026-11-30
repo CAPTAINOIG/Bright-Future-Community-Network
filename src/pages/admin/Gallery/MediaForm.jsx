@@ -1,55 +1,93 @@
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { CheckCircle2, X, Plus, Upload, Tag, Image as ImageIcon, FileType } from 'lucide-react';
-import { FormField, toast, Button } from '../../../components/ui';
+import { CheckCircle2, X, Upload, Tag, Image as ImageIcon, FileType } from 'lucide-react';
+import { FormField, ImageUpload, toast, Button } from '../../../components/ui';
+import { useCreateGallery } from '../../../api/gallery';
+import useAuthStore from '../../../store/useAuthStore';
 
-const MediaForm = ({ media, onClose, onSubmitted }) => {
+const isImageType = (type) => (type ?? 'Image') === 'Image';
+
+const MediaForm = ({ onClose, onSubmitted }) => {
   const [submitted, setSubmitted] = useState(false);
-  const isEditing = Boolean(media);
+  const [images, setImages] = useState([]);
+  const user = useAuthStore((state) => state.user);
+  const { mutateAsync: createGallery, isPending: isCreating } = useCreateGallery();
 
   const {
     register,
     handleSubmit,
+    watch,
     reset,
     formState: { errors },
   } = useForm({
     defaultValues: {
-      title: media?.title ?? '',
-      caption: media?.caption ?? '',
-      url: media?.url ?? '',
-      type: media?.type ?? 'Image',
-      category: media?.category ?? 'Events',
-      tags: (media?.tags ?? []).join(', '),
-      altText: media?.altText ?? '',
-      credits: media?.credits ?? '',
+      title: '',
+      caption: '',
+      type: 'Image',
+      category: 'Events',
+      url: '',
+      tags: '',
+      altText: '',
+      credits: '',
     },
   });
 
+  const type = watch('type');
+  const showUploader = isImageType(type);
+
   const onSubmit = async (data) => {
+    const url = (data.url || '').trim();
+    const files = images.filter((item) => item?.type === 'file' && item.file);
+
+    if (files.length === 0 && !url) {
+      toast.error('Upload an image or paste a media URL.');
+      return;
+    }
+
     try {
-      await new Promise((resolve) => setTimeout(resolve, 800));
-      if (isEditing) {
-        toast.success('Media updated successfully!');
-      } else {
-        toast.success('Media uploaded successfully!');
-      }
+      const formData = new FormData();
+      formData.append('title', data.title.trim());
+      formData.append('caption', data.caption.trim());
+      formData.append('type', data.type);
+      formData.append('category', data.category);
+      formData.append('altText', (data.altText || data.title).trim());
+      formData.append('credits', (data.credits || 'BFCN Media Team').trim());
+      formData.append('uploadedBy', user?.email || 'BFCN Admin');
+      formData.append('status', 'published');
+
+      if (url) formData.append('url', url);
+      data.tags
+        .split(',')
+        .map((t) => t.trim())
+        .filter(Boolean)
+        .forEach((t) => formData.append('tags', t));
+      files.forEach((item) => formData.append('images', item.file));
+
+      await createGallery(formData);
+      toast.success('Media uploaded successfully!');
       setSubmitted(true);
-      onSubmitted?.({ media, ...data, tags: data.tags.split(',').map((t) => t.trim()).filter(Boolean) });
+      onSubmitted?.();
     } catch (error) {
-      toast.error(error?.message || 'Something went wrong. Please try again.');
+      toast.error(
+        error?.response?.data?.message ||
+          error?.message ||
+          'Something went wrong. Please try again.',
+      );
     }
   };
 
   const handleSubmitAnother = () => {
     setSubmitted(false);
     reset({
-      title: '', caption: '', url: '', type: 'Image', category: 'Events',
-      tags: '', altText: '', credits: '',
+      title: '', caption: '', type: 'Image', category: 'Events',
+      url: '', tags: '', altText: '', credits: '',
     });
+    setImages([]);
   };
 
   const handleCancel = () => {
     reset();
+    setImages([]);
     onClose?.();
   };
 
@@ -61,54 +99,22 @@ const MediaForm = ({ media, onClose, onSubmitted }) => {
             <CheckCircle2 size={32} />
           </div>
           <h3 className="mb-2 font-serif text-2xl text-gray-900">
-            {isEditing ? 'Media updated!' : 'Media added successfully!'}
+            Media added successfully!
           </h3>
           <p className="mx-auto mb-8 max-w-md text-sm leading-relaxed text-gray-500">
-            {isEditing
-              ? `"${media?.title ?? 'This item'}" has been updated in the gallery.`
-              : `Great! The media item is now live in the BFCN public gallery.`}
+            Great! The media item is now live in the BFCN public gallery.
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
             <Button variant="outline" size="lg" onClick={handleCancel} icon={X}>
               Back to gallery
             </Button>
-            {!isEditing && (
-              <Button variant="primary" size="lg" onClick={handleSubmitAnother} icon={Upload}>
-                Upload another item
-              </Button>
-            )}
+            <Button variant="primary" size="lg" onClick={handleSubmitAnother} icon={Upload}>
+              Upload another item
+            </Button>
           </div>
         </div>
       ) : (
         <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-5 py-2">
-          {isEditing && media && (
-            <div className="mb-1 space-y-1.5 rounded-2xl border border-gray-200 bg-gray-50 p-4">
-              <div className="flex items-center gap-3">
-                <div className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-primary-50 text-sm font-semibold text-primary-700 overflow-hidden">
-                  {media.url ? (
-                    <img
-                      src={media.url}
-                      alt=""
-                      loading="lazy"
-                      className="h-full w-full object-cover"
-                      onError={(e) => {
-                        e.currentTarget.style.display = 'none';
-                      }}
-                    />
-                  ) : (
-                    <ImageIcon size={18} />
-                  )}
-                </div>
-                <div className="min-w-0">
-                  <h4 className="m-0 truncate text-[15px] font-semibold leading-tight text-gray-900">
-                    {media.title}
-                  </h4>
-                  <p className="m-0 mt-0.5 text-xs text-gray-500">Editing media · {media.type ?? 'Image'}</p>
-                </div>
-              </div>
-            </div>
-          )}
-
           <FormField
             label="Title"
             required
@@ -129,19 +135,6 @@ const MediaForm = ({ media, onClose, onSubmitted }) => {
             error={errors.caption}
             placeholder="Describe what this image/video shows"
             rows={3}
-          />
-
-          <FormField
-            label="Media URL"
-            type="url"
-            required
-            {...register('url', {
-              required: 'Media URL is required',
-              pattern: { value: /^https?:\/\/.+/, message: 'Must be a valid URL starting with http(s)' },
-            })}
-            error={errors.url}
-            placeholder="https://..."
-            icon={Upload}
           />
 
           <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
@@ -175,6 +168,26 @@ const MediaForm = ({ media, onClose, onSubmitted }) => {
               <option value="Training">Training</option>
             </FormField>
           </div>
+
+          {showUploader && (
+            <div>
+              <label className="mb-2 block text-sm font-semibold text-gray-800">Upload image</label>
+              <ImageUpload value={images} onChange={setImages} max={1} disabled={isCreating} />
+            </div>
+          )}
+
+          <FormField
+            label={showUploader ? 'Or paste an image URL (optional)' : 'Media URL'}
+            required={!showUploader}
+            type="url"
+            {...register('url', {
+              validate: (value) =>
+                !value || /^https?:\/\/.+/.test(value) || 'Must be a valid URL starting with http(s)',
+            })}
+            error={errors.url}
+            placeholder="https://..."
+            icon={Upload}
+          />
 
           <FormField
             label="Tags (comma-separated)"
@@ -215,13 +228,14 @@ const MediaForm = ({ media, onClose, onSubmitted }) => {
               variant="primary"
               size="lg"
               icon={Upload}
+              loading={isCreating}
               fullWidth
             >
-              {isEditing ? 'Update media' : 'Upload media'}
+              Upload media
             </Button>
           </div>
           <p className="mt-2 text-center text-xs leading-relaxed text-gray-500">
-            Accepted: direct image URLs (JPG/PNG/WebP), YouTube/Vimeo video links, and PDFs.
+            Upload an image file, or paste a link for video, document, or audio media.
           </p>
         </form>
       )}

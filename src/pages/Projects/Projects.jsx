@@ -1,80 +1,151 @@
-import { useState } from 'react';
-import { Briefcase, Users, MapPin, Search, CheckCircle } from 'lucide-react';
-import { ScrollReveal, Card, Badge } from '../../components/ui';
+import { useEffect, useState } from 'react';
+import { Briefcase, ChevronLeft, ChevronRight, Search, Tag, Users } from 'lucide-react';
+import { ScrollReveal, Card, Badge, Loader, Drawer } from '../../components/ui';
+import { useGetProject } from '../../api/project';
+import ProjectDetails from '../admin/Project/ProjectDetails';
 
-const projects = [
-  {
-    id: 1,
-    title: "Community Library Project",
-    status: "Ongoing",
-    description: "Establishing a well-equipped community library with 5,000+ books and computers.",
-    beneficiaries: "500+ Students",
-    location: "Ogbomoso South",
-    outcomes: ["Library renovated", "2,000+ books donated", "Internet installed"],
-    image: "https://images.unsplash.com/photo-1524995997946-a1c2e315a42f?w=800&auto=format&fit=crop&q=80",
-  },
-  {
-    id: 2,
-    title: "Youth Skills Workshop 2026",
-    status: "Completed",
-    description: "Three-day intensive workshop covering digital skills, tailoring, and agribusiness.",
-    beneficiaries: "120 Youth",
-    location: "Ogbomoso",
-    outcomes: ["120 youth trained", "35 started businesses", "15 secured employment"],
-    image: "https://images.unsplash.com/photo-1523580494863-6f3031224c94?w=800&auto=format&fit=crop&q=80",
-  },
-  {
-    id: 3,
-    title: "Clean Water Initiative",
-    status: "Planned",
-    description: "Borehole construction in 5 underserved communities for clean drinking water.",
-    beneficiaries: "2,000+ Residents",
-    location: "Ogbomoso Area",
-    outcomes: [],
-    image: "https://images.unsplash.com/photo-1541544537156-7627a7a4aa1c?w=800&auto=format&fit=crop&q=80",
-  },
-  {
-    id: 4,
-    title: "School Renovation Project",
-    status: "Completed",
-    description: "Complete renovation of 3 primary schools including roofing, painting, and furniture.",
-    beneficiaries: "800 Students",
-    location: "Ogbomoso North",
-    outcomes: ["3 schools renovated", "240 desks provided", "6 toilet facilities"],
-    image: "https://images.unsplash.com/photo-1497486751825-1233686d5d80?w=800&auto=format&fit=crop&q=80",
-  },
-  {
-    id: 5,
-    title: "Women Empowerment Workshop",
-    status: "Ongoing",
-    description: "6-month skills acquisition for 50 women in soap making, bead making, and business.",
-    beneficiaries: "50 Women",
-    location: "Ogbomoso",
-    outcomes: ["50 women enrolled", "30 completed first module"],
-    image: "https://images.unsplash.com/photo-1573497019940-1c28c88b4f3e?w=800&auto=format&fit=crop&q=80",
-  },
-  {
-    id: 6,
-    title: "Community Health Outreach",
-    status: "Planned",
-    description: "Free medical checkups, health education, and basic medication across 10 communities.",
-    beneficiaries: "1,500+ People",
-    location: "Multiple Communities",
-    outcomes: [],
-    image: "https://images.unsplash.com/photo-1532938911079-1b06ac7ceec7?q=80&w=1332&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
-  },
-];
+const PAGE_SIZE = 6;
+const SEARCH_DEBOUNCE_MS = 350;
+
+const STATUS_FILTERS = ['All', 'Planning', 'Active', 'Ongoing', 'Completed'];
+
+const getProjectImages = (project) =>
+  (project?.images ?? [])
+    .map((image) => (typeof image === 'string' ? image : image?.url))
+    .filter(Boolean);
+
+const useDebouncedValue = (value, delay = SEARCH_DEBOUNCE_MS) => {
+  const [debouncedValue, setDebouncedValue] = useState(value);
+
+  useEffect(() => {
+    const timeoutId = window.setTimeout(() => setDebouncedValue(value), delay);
+    return () => window.clearTimeout(timeoutId);
+  }, [value, delay]);
+
+  return debouncedValue;
+};
+
+const scrollToTop = () => {
+  if (typeof window !== 'undefined') {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+};
+
+const getPageNumbers = (currentPage, totalPages) => {
+  const pages = new Set([1, totalPages, currentPage - 1, currentPage, currentPage + 1]);
+  return [...pages]
+    .filter((number) => number >= 1 && number <= totalPages)
+    .sort((a, b) => a - b);
+};
+
+const Pagination = ({ page, pagination, onPageChange }) => {
+  const totalPages = Number(pagination?.totalPages) || 1;
+  const total = pagination?.total;
+  const pageNumbers = getPageNumbers(page, totalPages);
+
+  if (totalPages <= 1) return null;
+
+  return (
+    <nav
+      aria-label="Projects pagination"
+      className="mt-16 flex flex-col items-center justify-between gap-5 border-t border-gray-200 pt-8 sm:flex-row"
+    >
+      <p className="m-0 text-sm font-medium text-gray-600">
+        Page <span className="font-bold text-gray-900">{page}</span> of{' '}
+        <span className="font-bold text-gray-900">{totalPages}</span>
+        {total != null && <span> · {total} projects</span>}
+      </p>
+
+      <div className="flex items-center gap-2">
+        <button
+          type="button"
+          disabled={page <= 1}
+          onClick={() => onPageChange(page - 1)}
+          aria-label="Previous page"
+          className="inline-flex h-10 items-center gap-1 rounded-full border border-gray-300 px-3 text-sm font-semibold text-gray-700 transition hover:border-primary-600 hover:text-primary-800 disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          <ChevronLeft size={18} />
+          <span className="hidden sm:inline">Previous</span>
+        </button>
+
+        {pageNumbers.map((number, index) => {
+          const previousNumber = pageNumbers[index - 1];
+          const hasGap = index > 0 && number - previousNumber > 1;
+
+          return (
+            <span key={number} className="contents">
+              {hasGap && (
+                <span aria-hidden="true" className="px-1 text-gray-400">
+                  …
+                </span>
+              )}
+
+              <button
+                type="button"
+                aria-label={`Go to page ${number}`}
+                aria-current={page === number ? 'page' : undefined}
+                onClick={() => onPageChange(number)}
+                className={`h-10 min-w-10 rounded-full px-3 text-sm font-bold transition ${
+                  page === number
+                    ? 'bg-primary-800 text-white'
+                    : 'border border-gray-200 text-gray-600 hover:border-primary-500 hover:text-primary-800'
+                }`}
+              >
+                {number}
+              </button>
+            </span>
+          );
+        })}
+
+        <button
+          type="button"
+          disabled={page >= totalPages}
+          onClick={() => onPageChange(page + 1)}
+          aria-label="Next page"
+          className="inline-flex h-10 items-center gap-1 rounded-full border border-gray-300 px-3 text-sm font-semibold text-gray-700 transition hover:border-primary-600 hover:text-primary-800 disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          <span className="hidden sm:inline">Next</span>
+          <ChevronRight size={18} />
+        </button>
+      </div>
+    </nav>
+  );
+};
 
 const Projects = () => {
-  const [filter, setFilter] = useState("All");
-  const [search, setSearch] = useState("");
-  const statuses = ["All", "Planned", "Ongoing", "Completed"];
-  const filtered = projects.filter((p) => (filter === "All" || p.status === filter) &&
-      (p.title.toLowerCase().includes(search.toLowerCase()) || p.description.toLowerCase().includes(search.toLowerCase())));
+  const [searchInput, setSearchInput] = useState('');
+  const search = useDebouncedValue(searchInput);
+  const [filter, setFilter] = useState('All');
+  const [page, setPage] = useState(1);
+  const [selectedProject, setSelectedProject] = useState(null);
+
+  const { data: response, isPending, isError } = useGetProject({
+    params: {
+      page,
+      limit: PAGE_SIZE,
+      search,
+      status: filter === 'All' ? undefined : filter,
+    },
+  });
+
+  const projects = response?.data?.projects ?? [];
+  const pagination = response?.data?.pagination ?? {};
+
+  useEffect(() => {
+    setPage(1);
+  }, [search, filter]);
+
+  const changePage = (nextPage) => {
+    const totalPages = Number(pagination?.totalPages) || 1;
+    if (nextPage < 1 || nextPage > totalPages || nextPage === page) return;
+    setPage(nextPage);
+    scrollToTop();
+  };
+
+  const closeDrawer = () => setSelectedProject(null);
 
   return (
     <div>
-      {/* Hero */}
       <section className="relative overflow-hidden bg-primary-900">
         <div className="absolute -right-40 -top-40 w-[520px] h-[520px] rounded-full bg-primary-700/50 blur-3xl" aria-hidden="true" />
         <div className="container-main relative py-20 md:py-28">
@@ -101,13 +172,13 @@ const Projects = () => {
                 type="text"
                 placeholder="Search projects..."
                 aria-label="Search projects"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
+                value={searchInput}
+                onChange={(e) => setSearchInput(e.target.value)}
                 className="w-full h-12 pl-11 pr-4 border border-gray-300 rounded-xl bg-white text-[15px] text-gray-900 focus:outline-none focus:border-primary-600 focus:shadow-[0_0_0_4px_rgba(23,96,63,0.12)] transition-all placeholder:text-gray-400"
               />
             </div>
             <div className="flex gap-2 flex-wrap" role="group" aria-label="Filter projects by status">
-              {statuses.map((s) => (
+              {STATUS_FILTERS.map((s) => (
                 <button
                   key={s}
                   type="button"
@@ -121,7 +192,19 @@ const Projects = () => {
             </div>
           </div>
 
-          {filtered.length === 0 ? (
+          {isError ? (
+            <div className="text-center py-20 px-6 rounded-[20px] border border-dashed border-gray-300 bg-gray-50">
+              <span className="grid place-items-center w-14 h-14 mx-auto mb-5 rounded-full bg-white text-primary-300 border border-gray-200">
+                <Briefcase size={24} strokeWidth={1.75} />
+              </span>
+              <h3 className="font-serif text-2xl text-gray-900 mb-2">We couldn't load projects</h3>
+              <p className="text-[15px] text-gray-600 m-0">
+                Something went wrong. Please try again later.
+              </p>
+            </div>
+          ) : isPending ? (
+            <Loader.CardSkeleton count={PAGE_SIZE} />
+          ) : projects.length === 0 ? (
             <div className="text-center py-20 px-6 rounded-[20px] border border-dashed border-gray-300 bg-gray-50">
               <span className="grid place-items-center w-14 h-14 mx-auto mb-5 rounded-full bg-white text-primary-300 border border-gray-200">
                 <Briefcase size={24} strokeWidth={1.75} />
@@ -132,65 +215,77 @@ const Projects = () => {
               </p>
             </div>
           ) : (
-            <ScrollReveal
-              animation="stagger-children"
-              className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
-            >
-              {filtered.map((p) => (
-                <Card key={p.id} variant="elevated" className="h-full">
-                  <div className="relative aspect-[16/10] overflow-hidden bg-gradient-to-br from-primary-50 to-primary-100">
-                    {p.image ? (
-                      <img
-                        src={p.image}
-                        alt={p.title}
-                        className="w-full h-full object-cover transition-transform duration-700 group-hover/card:scale-[1.04]"
-                        loading="lazy"
-                        onError={(e) => {
-                          e.currentTarget.style.display = "none";
-                          e.currentTarget.nextSibling.style.display = "flex";
-                        }}
-                      />
-                    ) : null}
-                    <div
-                      className={`${p.image ? "hidden" : "flex"} absolute inset-0 items-center justify-center text-primary-300`}
+            <>
+              <ScrollReveal
+                animation="stagger-children"
+                className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
+              >
+                {projects.map((p) => {
+                  const cover = getProjectImages(p)[0];
+                  return (
+                    <Card
+                      key={p._id}
+                      variant="elevated"
+                      className="h-full cursor-pointer"
+                      onClick={() => setSelectedProject(p)}
                     >
-                      <Briefcase size={40} strokeWidth={1.5} />
-                    </div>
-                  </div>
-                  <Card.Body>
-                    <div className="mb-4">
-                      <Badge.Status status={p.status} />
-                    </div>
-                    <Card.Title>{p.title}</Card.Title>
-                    <Card.Text>{p.description}</Card.Text>
-                    {p.outcomes.length > 0 && (
-                      <div className="mt-5 rounded-xl bg-gray-50 p-4">
-                        <strong className="block text-[11px] font-bold text-primary-700 uppercase tracking-[0.14em]">
-                          Key outcomes
-                        </strong>
-                        <ul className="list-none p-0 m-0 mt-3 space-y-2">
-                          {p.outcomes.map((o, i) => (
-                            <li key={i} className="flex items-start gap-2 text-[13px] text-gray-600 leading-snug">
-                              <CheckCircle size={14} className="mt-0.5 shrink-0 text-primary-600" aria-hidden="true" />
-                              {o}
-                            </li>
-                          ))}
-                        </ul>
+                      <div className="relative aspect-[16/10] overflow-hidden bg-gradient-to-br from-primary-50 to-primary-100">
+                        {cover ? (
+                          <img
+                            src={cover}
+                            alt={p.title}
+                            className="w-full h-full object-cover transition-transform duration-700 group-hover/card:scale-[1.04]"
+                            loading="lazy"
+                          />
+                        ) : (
+                          <div className="absolute inset-0 flex items-center justify-center text-primary-300">
+                            <Briefcase size={40} strokeWidth={1.5} />
+                          </div>
+                        )}
                       </div>
-                    )}
-                    <Card.Meta>
-                      <Card.MetaItem icon={Users}>
-                        {p.beneficiaries}
-                      </Card.MetaItem>
-                      <Card.MetaItem icon={MapPin}>{p.location}</Card.MetaItem>
-                    </Card.Meta>
-                  </Card.Body>
-                </Card>
-              ))}
-            </ScrollReveal>
+                      <Card.Body>
+                        <div className="mb-4">
+                          <Badge.Status status={p.status} />
+                        </div>
+                        <Card.Title>{p.title}</Card.Title>
+                        <Card.Text className="line-clamp-3">{p.description}</Card.Text>
+                        <Card.Meta>
+                          <Card.MetaItem icon={Users}>
+                            {p?.targetBeneficiaries != null
+                              ? `${Number(p.targetBeneficiaries).toLocaleString()} target`
+                              : '—'}
+                          </Card.MetaItem>
+                          <Card.MetaItem icon={Tag}>{p?.category}</Card.MetaItem>
+                        </Card.Meta>
+                      </Card.Body>
+                    </Card>
+                  );
+                })}
+              </ScrollReveal>
+
+              <Pagination page={page} pagination={pagination} onPageChange={changePage} />
+            </>
           )}
         </div>
       </section>
+
+      <Drawer
+        isOpen={Boolean(selectedProject)}
+        onClose={closeDrawer}
+        destroyOnClose
+        title={
+          <div className="pr-6">
+            <h2 className="m-0 font-serif text-xl text-gray-900">Project details</h2>
+            <p className="mt-1 mb-0 text-[13px] leading-relaxed text-gray-500">
+              {selectedProject?.title || 'Project overview'}
+            </p>
+          </div>
+        }
+        position="right"
+        width={680}
+      >
+        <ProjectDetails project={selectedProject} onClose={closeDrawer} />
+      </Drawer>
     </div>
   );
 };

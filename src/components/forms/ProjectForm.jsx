@@ -12,7 +12,7 @@ import {
   Briefcase,
   Sparkles,
 } from 'lucide-react';
-import { Button } from '../ui';
+import { Button, ImageUpload } from '../ui';
 import { toast, Toaster } from 'sonner';
 import { useCreateProject } from '../../api/project';
 
@@ -53,11 +53,24 @@ const getDefaultValues = (project) => ({
   status: project?.status ?? 'Planning',
 });
 
+/** Builds the multipart payload: scalar fields + selected image files under `images`. */
+const buildProjectFormData = (data, imageItems) => {
+  const formData = new FormData();
+  Object.entries(data).forEach(([key, value]) => {
+    if (value === undefined || value === null) return;
+    formData.append(key, value);
+  });
+  imageItems.forEach((item) => {
+    if (item?.type === 'file' && item.file) formData.append('images', item.file);
+  });
+  return formData;
+};
+
 const ProjectForm = ({ project, onClose, onSubmitted }) => {
   const { mutateAsync: createProject, isPending: isProjectLoading } = useCreateProject();
 
   const [submitted, setSubmitted] = useState(false);
-  const isEditing = Boolean(project);
+  const [images, setImages] = useState([]);
 
   const {
     register,
@@ -82,10 +95,11 @@ const ProjectForm = ({ project, onClose, onSubmitted }) => {
 
   const onSubmit = async (data) => {
     try {
-      await createProject(data);
-      toast.success(isEditing ? 'Project updated successfully!' : 'Project created successfully!');
+      await createProject(buildProjectFormData(data, images));
+      toast.success('Project created successfully!');
       setSubmitted(true);
        reset();
+      setImages([]);
       onClose();
       onSubmitted?.({ project, ...data });
     } catch (error) {
@@ -95,12 +109,8 @@ const ProjectForm = ({ project, onClose, onSubmitted }) => {
 
   const handleCancel = () => {
     reset();
+    setImages([]);
     onClose?.();
-  };
-
-  const handleSubmitAnother = () => {
-    reset(getDefaultValues(null));
-    setSubmitted(false);
   };
 
   return (
@@ -295,6 +305,7 @@ const ProjectForm = ({ project, onClose, onSubmitted }) => {
                     <option value="Education">Education</option>
                     <option value="Healthcare">Healthcare</option>
                     <option value="Welfare">Welfare</option>
+                    <option value="Sport">Sport</option>
                     <option value="Community Development">
                       Community Development
                     </option>
@@ -416,6 +427,13 @@ const ProjectForm = ({ project, onClose, onSubmitted }) => {
             </div>
           </FormSection>
 
+          <FormSection title="Project images">
+            <ImageUpload value={images} onChange={setImages} disabled={isProjectLoading} />
+            <p className="m-0 text-xs text-gray-500">
+              Optional. Add photos that showcase this project.
+            </p>
+          </FormSection>
+
           <div className="flex flex-col-reverse sm:flex-row gap-3 pt-6 border-t border-gray-200">
             <Button
               type="button"
@@ -436,7 +454,7 @@ const ProjectForm = ({ project, onClose, onSubmitted }) => {
               fullWidth
               icon={Briefcase}
             >
-              {isEditing ? 'Update project' : 'Create project'}
+              Create Project
             </Button>
           </div>
 

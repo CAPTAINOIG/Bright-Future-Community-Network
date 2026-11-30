@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Send } from 'lucide-react';
 import { Button } from '../ui';
-import { toast } from 'sonner';
+import { toast, Toaster } from 'sonner';
 import { X } from 'lucide-react';
 
 const labelClass = 'block text-sm font-semibold text-gray-800 mb-2';
@@ -69,6 +69,7 @@ const ContactForm = ({ onClose }) => {
 
   return (
     <div>
+      <Toaster position='right-top' />
       <div className="flex items-start gap-4 mb-8">
         <span className="grid place-items-center w-12 h-12 rounded-full bg-primary-50 text-primary-700 shrink-0" aria-hidden="true">
           <Send size={20} strokeWidth={1.75} />

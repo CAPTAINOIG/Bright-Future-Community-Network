@@ -9,7 +9,7 @@ import {
   PlayCircleIcon,
   FunnelIcon,
 } from '@heroicons/react/24/outline';
-import { Drawer, ConfirmDialog, toast } from '../../../components/ui';
+import { Drawer, ConfirmDialog, Loader, toast } from '../../../components/ui';
 import SimpleTable from '../../../components/admin/SimpleTable';
 import { motion } from 'framer-motion';
 import { Avatar, Button, Input, Tooltip } from 'antd';
@@ -17,15 +17,28 @@ import { Eye as EyeStatIcon, Film as FilmIcon, Image as ImageIcon, Images as Ima
 import { PageIntro, StatCard, pillClass, ViewToggle } from '../components/AdminUI';
 import { MoreFiltersDrawer } from '../components/MoreFiltersDrawer';
 import MediaForm from './MediaForm';
+import MediaDetails from './MediaDetails';
+import { EditMediaForm } from '../../../components/forms';
+import { useGetAllGallery, useDeleteGallery } from '../../../api/gallery';
 
-const mediaItems = [
-  { id: 1, title: '2025 Youth Leadership Summit Opening', caption: 'Group photo at the annual youth summit opening ceremony in Abuja.', url: 'https://images.unsplash.com/photo-1540575467063-178a50c2df87?auto=format&fit=crop&w=800&q=70', type: 'Image', category: 'Events', tags: ['youth', 'summit', '2025', 'abuja'], altText: 'Group photo of youth summit attendees smiling', credits: 'BFCN Media Team', uploadedBy: 'Fatima Hassan', uploadDate: '2025-10-01', likes: 218, views: 1450 },
-  { id: 2, title: 'Free Medical Outreach — Lagos Mainland', caption: 'Volunteer doctors attending to community members during the free medical outreach.', url: 'https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?auto=format&fit=crop&w=800&q=70', type: 'Image', category: 'Outreach', tags: ['healthcare', 'lagos', 'outreach'], altText: 'Doctors attending to a patient', credits: 'Dr. Joy Nwosu', uploadedBy: 'Dr. Joy Nwosu', uploadDate: '2025-09-28', likes: 312, views: 2240 },
-  { id: 3, title: 'BFCN Centre Building — New Wing Commissioning', caption: 'Ribbon-cutting ceremony for the new community learning center wing.', url: 'https://images.unsplash.com/photo-1604480133117-2e4d792723d0?auto=format&fit=crop&w=800&q=70', type: 'Image', category: 'Projects', tags: ['infrastructure', 'centre', 'building'], altText: 'Ribbon cutting ceremony', credits: 'Chinedu Okoro', uploadedBy: 'Chinedu Okoro', uploadDate: '2025-09-15', likes: 540, views: 3100 },
-  { id: 4, title: 'Skills Acquisition — Tailoring Class Highlights', caption: 'Video highlights from week 3 of the skills acquisition tailoring program.', url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', type: 'Video', category: 'Programmes', tags: ['skills', 'tailoring', 'youth'], altText: 'Video: tailoring class highlights', credits: 'Aisha Yakubu', uploadedBy: 'Aisha Yakubu', uploadDate: '2025-09-01', likes: 145, views: 890 },
-  { id: 5, title: 'Community Town Hall Meeting — Port Harcourt', caption: 'Wide shot of attendees at the quarterly community town hall.', url: 'https://images.unsplash.com/photo-1515187029135-18ee286d815b?auto=format&fit=crop&w=800&q=70', type: 'Image', category: 'Community', tags: ['townhall', 'port-harcourt', 'meeting'], altText: 'Community town hall meeting crowd', credits: 'Grace Adeyemi', uploadedBy: 'Grace Adeyemi', uploadDate: '2025-08-25', likes: 192, views: 1680 },
-  { id: 6, title: 'Women in Agribusiness Farm Visit', caption: 'Visit to the cooperative farm where women in agribusiness grow crops.', url: 'https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=800&q=70', type: 'Image', category: 'Projects', tags: ['agriculture', 'women', 'farm'], altText: 'Women working on a farm', credits: 'Halima Bello', uploadedBy: 'Halima Bello', uploadDate: '2025-08-10', likes: 420, views: 2600 },
-];
+const GALLERY_LIMIT = 100;
+
+const mapGalleryItem = (m) => ({
+  id: m._id ?? m.id,
+  title: m.title,
+  caption: m.caption,
+  url: Array.isArray(m.images) ? m.images[0] : m.images || '',
+  type: m.type || 'Image',
+  category: m.category || 'General',
+  tags: Array.isArray(m.tags) ? m.tags : [],
+  altText: m.altText,
+  credits: m.credits,
+  uploadedBy: m.uploadedBy,
+  uploadDate: m.uploadDate || m.createdAt,
+  likes: m.likes ?? 0,
+  views: m.views ?? 0,
+  status: m.status,
+});
 
 const typeFilters = ['All', 'Images', 'Videos'];
 
@@ -40,16 +53,28 @@ const formatDate = (dateString) => {
   return new Date(dateString).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 };
 
-export default function GalleryManagement() {
+const GalleryManagement = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [typeFilter, setTypeFilter] = useState('All');
   const [categoryFilter, setCategoryFilter] = useState('All');
   const [viewMode, setViewMode] = useState('grid');
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [showMediaDrawer, setShowMediaDrawer] = useState(false);
+  const [showEditDrawer, setShowEditDrawer] = useState(false);
+  const [showViewDrawer, setShowViewDrawer] = useState(false);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [selectedMedia, setSelectedMedia] = useState(null);
   const [isDeleting, setIsDeleting] = useState(false);
+
+  const { data: response, isPending, isError, isFetching, refetch } = useGetAllGallery({
+    params: { page: 1, limit: GALLERY_LIMIT },
+  });
+  const { mutateAsync: deleteMedia } = useDeleteGallery();
+
+  const mediaItems = useMemo(
+    () => (response?.data?.gallery ?? []).map(mapGalleryItem),
+    [response],
+  );
 
   const filteredMedia = useMemo(() => {
     const term = searchTerm.trim().toLowerCase();
@@ -67,7 +92,7 @@ export default function GalleryManagement() {
       const matchesCategory = categoryFilter === 'All' || m.category === categoryFilter;
       return matchesSearch && matchesType && matchesCategory;
     });
-  }, [searchTerm, typeFilter, categoryFilter]);
+  }, [mediaItems, searchTerm, typeFilter, categoryFilter]);
 
   const totalMedia = mediaItems.length;
   const totalImages = mediaItems.filter((m) => m.type === 'Image').length;
@@ -80,8 +105,9 @@ export default function GalleryManagement() {
   };
 
   const handleEdit = (media) => {
+    setShowViewDrawer(false);
     setSelectedMedia(media);
-    setShowMediaDrawer(true);
+    setShowEditDrawer(true);
   };
 
   const closeMediaDrawer = () => {
@@ -89,14 +115,29 @@ export default function GalleryManagement() {
     setTimeout(() => setSelectedMedia(null), 300);
   };
 
+  const closeEditDrawer = () => {
+    setShowEditDrawer(false);
+    setTimeout(() => setSelectedMedia(null), 300);
+  };
+
   const handleFormSubmitted = () => {
     closeMediaDrawer();
+  };
+
+  const openView = (media) => {
+    setSelectedMedia(media);
+    setShowViewDrawer(true);
+  };
+
+  const closeViewDrawer = () => {
+    setShowViewDrawer(false);
+    setTimeout(() => setSelectedMedia(null), 300);
   };
 
   const handleDelete = async () => {
     setIsDeleting(true);
     try {
-      await new Promise((resolve) => setTimeout(resolve, 600));
+      await deleteMedia(selectedMedia.id);
       toast.success('Media deleted successfully!');
       setShowDeleteDialog(false);
       setSelectedMedia(null);
@@ -110,7 +151,7 @@ export default function GalleryManagement() {
   const ActionMenu = ({ media }) => (
     <div className="flex items-center gap-0.5">
       <Tooltip title="Preview">
-        <Button type="text" size="small" aria-label="Preview" icon={<EyeIcon className="h-4 w-4" />} onClick={() => toast.info(`Previewing ${media.title}`)} />
+        <Button type="text" size="small" aria-label="Preview" icon={<EyeIcon className="h-4 w-4" />} onClick={() => openView(media)} />
       </Tooltip>
       <Tooltip title="Edit media">
         <Button type="text" size="small" aria-label="Edit media" icon={<PencilIcon className="h-4 w-4" />} onClick={() => handleEdit(media)} />
@@ -254,6 +295,16 @@ export default function GalleryManagement() {
         </div>
       </motion.div>
 
+      {isPending ? (
+        <Loader text="Loading gallery..." />
+      ) : isError ? (
+        <div className="rounded-2xl border border-red-200 bg-red-50 p-12 text-center">
+          <p className="m-0 font-semibold text-red-700">Failed to load gallery</p>
+          <p className="m-0 mt-1 text-sm text-red-600">Something went wrong. Please try again.</p>
+          <Button className="mt-4" loading={isFetching} onClick={() => refetch()}>Retry</Button>
+        </div>
+      ) : (
+        <>
       <p className="m-0 text-sm text-gray-500">{filteredMedia.length} items</p>
 
       {viewMode === 'grid' ? (
@@ -327,7 +378,7 @@ export default function GalleryManagement() {
                       type="button"
                       className="grid h-7 w-7 place-items-center rounded-lg text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-700"
                       aria-label="Preview"
-                      onClick={() => toast.info(`Previewing ${m.title}`)}
+                      onClick={() => openView(m)}
                     >
                       <EyeIcon className="h-4 w-4" />
                     </button>
@@ -372,17 +423,20 @@ export default function GalleryManagement() {
           />
         </motion.div>
       )}
+        </>
+      )}
 
       <Drawer
         isOpen={showMediaDrawer}
         onClose={closeMediaDrawer}
+        destroyOnClose
         title={
           <div className="pr-6">
             <h2 className="m-0 font-serif text-xl text-gray-900">
-              {selectedMedia ? 'Edit media' : 'Upload new media'}
+              Upload new media
             </h2>
             <p className="mt-1 mb-0 text-[13px] leading-relaxed text-gray-500">
-              {selectedMedia ? 'Update media details' : 'Add photos, videos, or documents to the public gallery'}
+              Add photos, videos, or documents to the public gallery
             </p>
           </div>
         }
@@ -390,10 +444,50 @@ export default function GalleryManagement() {
         width={640}
       >
         <MediaForm
-          media={selectedMedia}
           onClose={closeMediaDrawer}
           onSubmitted={handleFormSubmitted}
         />
+      </Drawer>
+
+      <Drawer
+        isOpen={showEditDrawer}
+        onClose={closeEditDrawer}
+        destroyOnClose
+        title={
+          <div className="pr-6">
+            <h2 className="m-0 font-serif text-xl text-gray-900">
+              Edit media
+            </h2>
+            <p className="mt-1 mb-0 text-[13px] leading-relaxed text-gray-500">
+              Update media details in the gallery
+            </p>
+          </div>
+        }
+        position="right"
+        width={640}
+      >
+        <EditMediaForm
+          media={selectedMedia}
+          onClose={closeEditDrawer}
+          onSubmitted={closeEditDrawer}
+        />
+      </Drawer>
+
+      <Drawer
+        isOpen={showViewDrawer}
+        onClose={closeViewDrawer}
+        title={
+          <div className="pr-6">
+            <h2 className="m-0 font-serif text-xl text-gray-900">Media details</h2>
+            <p className="mt-1 mb-0 text-[13px] leading-relaxed text-gray-500">
+              Preview and review this gallery item
+            </p>
+          </div>
+        }
+        position="right"
+        width={560}
+      >
+        <MediaDetails media={selectedMedia} onEdit={handleEdit} onClose={closeViewDrawer} />
       </Drawer>
 
       <ConfirmDialog
@@ -434,3 +528,5 @@ export default function GalleryManagement() {
     </div>
   );
 }
+
+export default GalleryManagement;

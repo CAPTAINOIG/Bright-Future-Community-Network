@@ -40,7 +40,7 @@ export const useUpdateProject = () => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationKey: ["project"],
-    mutationFn: async ({ id, ...data }) => {
+    mutationFn: async ({ id, data }) => {
       const res = await axiosInstance.put(`/projects/${id}`, data);
       return res.data;
     },

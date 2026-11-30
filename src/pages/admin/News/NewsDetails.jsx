@@ -46,9 +46,12 @@ const formatDate = (date, includeTime = false) => {
 };
 
 const NewsDetails = ({ news, onEdit, onClose }) => {
+  
   if (!news) return null;
   const newsSlug = news.slug
+
   const {mutate: incrementViews, data: newsViewsIncrement, isPending: isNewsVIewsIncrementLoading } = useNewsViewsIncrement(newsSlug);
+
   useEffect(() => {
     if (newsSlug) {
       incrementViews();

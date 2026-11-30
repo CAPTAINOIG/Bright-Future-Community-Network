@@ -3,7 +3,7 @@ import { CheckCircle2, ShieldCheck } from 'lucide-react';
 import { Button, FormField } from '../ui';
 import { useRegisterForProgramme } from '../../api/programmeRegistration';
 import { AGE_RANGE_OPTIONS, GENDER_OPTIONS } from '../../utils/programmeRegistration';
-import { toast } from 'sonner';
+import { toast, Toaster } from 'sonner';
 
 const ControlledField = ({ control, name, rules, ...props }) => (
   <Controller
@@ -36,7 +36,7 @@ const ProgrammeRegistrationForm = ({ programme, onSuccess, onError }) => {
   const onSubmit = async (data) => {
     try {
       const res = await registerForProgramme({
-        programmeId: programme._id,
+        programmeId: programme?._id,
         fullName: data.fullName.trim(),
         email: data.email.trim(),
         phone: data.phone.trim(),
@@ -47,19 +47,20 @@ const ProgrammeRegistrationForm = ({ programme, onSuccess, onError }) => {
         additionalAnswers: data.additionalAnswers?.trim() || '',
         consent: true,
       });
-      toast.success('Registration successful');
+      toast.success(res.message);
       const registration = res?.data?.registration ?? res?.data ?? res ?? {};
       reset();
       onSuccess?.(registration);
     } catch (error) {
-      console.log(error.message)
-      toast.error(error.message)
+      const message = error?.response?.data?.message || error?.message || 'Something went wrong. Please try again.';
+      toast.error(message);
       onError?.(error);
     }
   };
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-6">
+      <Toaster position='top-right' />
       <fieldset className="space-y-5 border-0 p-0 m-0">
         <legend className="mb-1 p-0 text-[13px] font-semibold uppercase tracking-[0.12em] text-gray-500">
           Personal information

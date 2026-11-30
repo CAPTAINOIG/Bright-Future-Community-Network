@@ -15,6 +15,6 @@ export default function Badge({ children, variant = 'default', size = 'md', clas
 }
 
 Badge.Status = function StatusBadge({ status }) {
-  const variants = { planned: 'info', ongoing: 'warning', completed: 'success', submitted: 'default', 'under review': 'info', discussed: 'warning', 'in progress': 'warning', published: 'success', draft: 'default', upcoming: 'info', past: 'default', active: 'success', inactive: 'default' };
+  const variants = { planned: 'info', planning: 'info', fundraising: 'warning', ongoing: 'warning', 'on hold': 'warning', completed: 'success', cancelled: 'error', submitted: 'default', 'under review': 'info', discussed: 'warning', 'in progress': 'warning', published: 'success', draft: 'default', upcoming: 'info', past: 'default', active: 'success', inactive: 'default' };
   return <Badge variant={variants[status?.toLowerCase()] || 'default'}>{status}</Badge>;
 };
