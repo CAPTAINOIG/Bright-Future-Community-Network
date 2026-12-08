@@ -6,6 +6,7 @@ export { default as EmptyState } from './EmptyState';
 export { default as Loader } from './Loader';
 export { default as ScrollReveal } from './ScrollReveal';
 export { default as SectionHeader } from './SectionHeader';
+export { default as Pagination } from './Pagination';
 
 // Enhanced UI Components
 export { default as Modal } from './Modal';

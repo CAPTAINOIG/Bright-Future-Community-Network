@@ -13,18 +13,8 @@ import {
   User,
 } from "lucide-react";
 import { useGetNewsBySlug, useGetPublishedNews, useNewsViewsIncrement } from "../../api/news";
-import {
-  categoryOptions,
-  getArticleText,
-  getArticleUrl,
-  getExcerpt,
-  getImageUrl,
-  getReadTime,
-  getSourceName,
-  normalizeUrl,
-} from "../admin/News/UtilsNews";
+import { categoryOptions, getArticleText, getArticleUrl, getExcerpt, getImageUrl, getReadTime, getSourceName, normalizeUrl} from "../admin/News/UtilsNews";
 
-/* ── Helpers ─────────────────────────────────────────────── */
 
 const formatArticleDate = (dateString) => {
   if (!dateString) return "Date unavailable";
@@ -54,8 +44,6 @@ const isAggregated = (article) => {
   const sourceUrl = getArticleUrl(article);
   return !!sourceUrl;
 };
-
-/* ── Share helpers ────────────────────────────────────────── */
 
 const getShareUrl = () => typeof window !== "undefined" ? window.location.href : "";
 

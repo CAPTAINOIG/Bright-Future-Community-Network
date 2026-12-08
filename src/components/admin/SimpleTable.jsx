@@ -4,10 +4,9 @@ import {
   ChevronUpDownIcon,
   ChevronUpIcon,
   ChevronDownIcon,
-  ChevronLeftIcon,
-  ChevronRightIcon,
   InboxIcon,
 } from '@heroicons/react/24/outline';
+import Pagination from '../ui/Pagination';
 
 const SimpleTable = ({
   data = [],
@@ -67,16 +66,6 @@ const SimpleTable = ({
 
   // The backend already paginates the data. Do not slice it again.
   const paginatedData = sortedData;
-
-  const startResult =
-    totalRecords === 0
-      ? 0
-      : (currentPage - 1) * safePageSize + 1;
-
-  const endResult = Math.min(
-    (currentPage - 1) * safePageSize + data.length,
-    totalRecords
-  );
 
   const toggleSort = (columnKey) => {
     if (!columnKey) return;
@@ -268,95 +257,19 @@ const SimpleTable = ({
       </div>
 
       {/* Footer / Server-side Pagination */}
-      <div className="flex flex-col gap-4 border-t border-gray-100 bg-white px-5 py-3.5 sm:flex-row sm:items-center sm:justify-between md:px-6">
-        <p className="text-xs leading-5 text-gray-500">
-          Showing{' '}
-          <span className="font-semibold text-gray-900">
-            {startResult}–{endResult}
-          </span>{' '}
-          of{' '}
-          <span className="font-semibold text-gray-900">
-            {totalRecords.toLocaleString()}
-          </span>{' '}
-          results
-        </p>
-
-        <div className="flex items-center justify-between gap-2 sm:justify-end">
-          {/* Previous page */}
-          <button
-            type="button"
-            onClick={() => onPageChange?.(currentPage - 1)}
-            disabled={loading || currentPage <= 1}
-            className="inline-flex h-9 items-center gap-1.5 rounded-full border border-gray-200 bg-white px-3.5 text-xs font-semibold text-gray-700 transition-colors hover:border-gray-300 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            <ChevronLeftIcon className="h-4 w-4" />
-            <span>Previous</span>
-          </button>
-
-          {/* Page numbers */}
-          <div className="flex items-center gap-1">
-            {Array.from(
-              { length: totalPages },
-              (_, index) => index + 1
-            )
-              .filter(
-                (page) =>
-                  page === 1 ||
-                  page === totalPages ||
-                  Math.abs(page - currentPage) <= 1
-              )
-              .reduce((pages, page, position, visiblePages) => {
-                if (
-                  position > 0 &&
-                  page - visiblePages[position - 1] > 1
-                ) {
-                  pages.push(`ellipsis-${page}`);
-                }
-
-                pages.push(page);
-                return pages;
-              }, [])
-              .map((page) =>
-                typeof page === 'string' ? (
-                  <span
-                    key={page}
-                    className="flex h-9 w-7 items-center justify-center text-xs text-gray-400"
-                  >
-                    …
-                  </span>
-                ) : (
-                  <button
-                    key={page}
-                    type="button"
-                    onClick={() => onPageChange?.(page)}
-                    disabled={loading || currentPage === page}
-                    aria-label={`Go to page ${page}`}
-                    aria-current={
-                      currentPage === page ? 'page' : undefined
-                    }
-                    className={`h-9 min-w-9 rounded-full px-2 text-xs font-semibold tabular-nums transition-colors ${
-                      currentPage === page
-                        ? 'bg-primary-600 text-white'
-                        : 'text-gray-500 hover:bg-gray-100 hover:text-gray-900'
-                    }`}
-                  >
-                    {page}
-                  </button>
-                )
-              )}
-          </div>
-
-          {/* Next page */}
-          <button
-            type="button"
-            onClick={() => onPageChange?.(currentPage + 1)}
-            disabled={loading || currentPage >= totalPages}
-            className="inline-flex h-9 items-center gap-1.5 rounded-full border border-gray-200 bg-white px-3.5 text-xs font-semibold text-gray-700 transition-colors hover:border-gray-300 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            <span>Next</span>
-            <ChevronRightIcon className="h-4 w-4" />
-          </button>
-        </div>
+      <div className="border-t border-gray-100 bg-white px-5 py-3.5 md:px-6">
+        <Pagination
+          page={currentPage}
+          limit={safePageSize}
+          total={totalRecords}
+          totalPages={totalPages}
+          onPageChange={onPageChange}
+          loading={loading}
+          label="results"
+          variant="range"
+          hideOnSinglePage={false}
+          ariaLabel="Table pagination"
+        />
       </div>
     </div>
   );

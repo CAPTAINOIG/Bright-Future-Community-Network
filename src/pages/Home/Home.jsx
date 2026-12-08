@@ -1,4 +1,4 @@
-import { Users, BookOpen, Briefcase, Calendar, ArrowRight, ArrowUpRight, MapPin, Clock, Quote } from 'lucide-react';
+import { Users, BookOpen, Briefcase, Calendar, ArrowRight, ArrowUpRight, MapPin, Clock, Quote, Lightbulb, Target, Handshake, TrendingUp } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Button, SectionHeader, Card, ScrollReveal, Badge, Drawer } from '../../components/ui';
 import { events, impactQuotes, news, programmes, projects, stats } from './dummy';
@@ -7,6 +7,11 @@ import { useState } from 'react';
 import heroVideo from '../../assets/video.mp4';
 import { useGetProject } from '../../api/project';
 import { getProjectImages } from '../admin/Project/utilsProjects';
+import { useGetPublishedNews } from '../../api/news';
+import { formatDate } from '../admin/News/UtilsNews';
+import { useGetPrograms } from '../../api/program';
+
+const PROGRAMME_ICONS = [BookOpen, Lightbulb, Briefcase, Target, Handshake, TrendingUp];
 
 const MediaImage = ({ src, alt, Fallback }) => (
   <div className="relative aspect-[16/10] overflow-hidden bg-gradient-to-br from-primary-50 to-primary-100">
@@ -27,22 +32,17 @@ const MediaImage = ({ src, alt, Fallback }) => (
 );
 
 const Home = () => {
-  // const [searchInput, setSearchInput] = useState('');
-  // const search = useDebouncedValue(searchInput);
-  const [filter, setFilter] = useState('All');
-  const [page, setPage] = useState(1);
-  const [selectedProject, setSelectedProject] = useState(null);
-
-  const { data: response, isPending, isError } = useGetProject({
-    params: {page}});
-
+  const page = 1;
+   const { data: newsResponse, isPending: isNewsLoading, isError: isNewsError } = useGetPublishedNews()
+   const newsArticles = newsResponse?.data?.news ?? [];
+   const { data: programmeResponse, isPending: isProgrammeLoading, isError: isProgrammeError } = useGetPrograms()
+   const programmeList = programmeResponse?.data?.programmes ?? [];
+  const { data: response, isPending, isError } = useGetProject({ params: {page}});
   const project = response?.data?.projects ?? [];
-  const pagination = response?.data?.pagination ?? {};
   const [showJoinDrawer, setShowJoinDrawer] = useState(false);
 
   return (
     <div>
-      {/* Hero */}
       <section className="relative min-h-[88vh] flex items-end overflow-hidden -mt-[72px] pt-[72px] bg-primary-900">
         <div className="absolute inset-0 z-0">
           <video
@@ -101,17 +101,20 @@ const Home = () => {
               <Button to="/programmes" variant="secondary" iconRight={ArrowRight}>All programmes</Button>
             </ScrollReveal>
             <ScrollReveal animation="stagger-children" className="grid sm:grid-cols-2 gap-px bg-gray-200 rounded-[20px] overflow-hidden border border-gray-200">
-              {programmes.map((p, i) => (
-                <Link key={p.title} to="/programmes" className="group flex flex-col p-7 md:p-8 bg-white no-underline hover:bg-primary-50/50 transition-colors">
-                  <div className="flex items-center justify-between mb-8">
-                    <span className="grid place-items-center w-12 h-12 rounded-full bg-primary-50 text-primary-700 group-hover:bg-primary-700 group-hover:text-white transition-colors"><p.icon size={22} strokeWidth={1.75} /></span>
-                    <span className="font-serif text-sm text-gray-400">0{i + 1}</span>
-                  </div>
-                  <h3 className="font-serif text-[1.4rem] text-gray-900 mb-3">{p.title}</h3>
-                  <p className="text-[15px] text-gray-600 leading-relaxed mb-6 flex-1">{p.description}</p>
-                  <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary-700">Learn more <ArrowUpRight size={16} className="transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" /></span>
-                </Link>
-              ))}
+              {programmeList.slice(0, 4).map((p, i) => {
+                const Icon = PROGRAMME_ICONS[i % PROGRAMME_ICONS.length];
+                return (
+                  <Link key={p.title} to="/programmes" className="group flex flex-col p-7 md:p-8 bg-white no-underline hover:bg-primary-50/50 transition-colors">
+                    <div className="flex items-center justify-between mb-8">
+                      <span className="grid place-items-center w-12 h-12 rounded-full bg-primary-50 text-primary-700 group-hover:bg-primary-700 group-hover:text-white transition-colors"><Icon size={22} strokeWidth={1.75} /></span>
+                      <span className="font-serif text-sm text-gray-400">0{i + 1}</span>
+                    </div>
+                    <h3 className="font-serif text-[1.4rem] text-gray-900 mb-3">{p.title}</h3>
+                    <p className="text-[15px] text-gray-600 leading-relaxed mb-6 flex-1">{p.description}</p>
+                    <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary-700">Learn more <ArrowUpRight size={16} className="transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" /></span>
+                  </Link>
+                );
+              })}
             </ScrollReveal>
           </div>
         </div>
@@ -172,14 +175,14 @@ const Home = () => {
             <Button to="/news" variant="secondary" iconRight={ArrowRight} className="shrink-0">Read the newsroom</Button>
           </div>
           <ScrollReveal animation="stagger-children" className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {news.map((a) => (
+            {newsArticles.slice(0, 6).map((a) => (
               <Card key={a.id} variant="elevated" to="/news">
                 <MediaImage src={a.image} alt={a.title} Fallback={BookOpen} />
                 <Card.Body>
                   <Card.Tag>{a.category}</Card.Tag>
-                  <Card.Title>{a.title}</Card.Title>
-                  <Card.Text>{a.excerpt}</Card.Text>
-                  <Card.Meta><Card.MetaItem icon={Calendar}>{a.date}</Card.MetaItem></Card.Meta>
+                  <Card.Title className='line-clamp-2'>{a.title}</Card.Title>
+                  <Card.Text className='line-clamp-3'>{a.summary}</Card.Text>
+                  <Card.Meta><Card.MetaItem icon={Calendar}>{formatDate(a.updatedAt)}</Card.MetaItem></Card.Meta>
                 </Card.Body>
               </Card>
             ))}

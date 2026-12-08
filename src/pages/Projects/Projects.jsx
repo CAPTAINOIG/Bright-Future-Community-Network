@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Briefcase, ChevronLeft, ChevronRight, Search, Tag, Users } from 'lucide-react';
-import { ScrollReveal, Card, Badge, Loader, Drawer } from '../../components/ui';
+import { Briefcase, Search, Tag, Users } from 'lucide-react';
+import { ScrollReveal, Card, Badge, Loader, Drawer, Pagination } from '../../components/ui';
 import { useGetProject } from '../../api/project';
 import ProjectDetails from '../admin/Project/ProjectDetails';
 
@@ -29,87 +29,6 @@ const scrollToTop = () => {
   if (typeof window !== 'undefined') {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
-};
-
-const getPageNumbers = (currentPage, totalPages) => {
-  const pages = new Set([1, totalPages, currentPage - 1, currentPage, currentPage + 1]);
-  return [...pages]
-    .filter((number) => number >= 1 && number <= totalPages)
-    .sort((a, b) => a - b);
-};
-
-const Pagination = ({ page, pagination, onPageChange }) => {
-  const totalPages = Number(pagination?.totalPages) || 1;
-  const total = pagination?.total;
-  const pageNumbers = getPageNumbers(page, totalPages);
-
-  if (totalPages <= 1) return null;
-
-  return (
-    <nav
-      aria-label="Projects pagination"
-      className="mt-16 flex flex-col items-center justify-between gap-5 border-t border-gray-200 pt-8 sm:flex-row"
-    >
-      <p className="m-0 text-sm font-medium text-gray-600">
-        Page <span className="font-bold text-gray-900">{page}</span> of{' '}
-        <span className="font-bold text-gray-900">{totalPages}</span>
-        {total != null && <span> · {total} projects</span>}
-      </p>
-
-      <div className="flex items-center gap-2">
-        <button
-          type="button"
-          disabled={page <= 1}
-          onClick={() => onPageChange(page - 1)}
-          aria-label="Previous page"
-          className="inline-flex h-10 items-center gap-1 rounded-full border border-gray-300 px-3 text-sm font-semibold text-gray-700 transition hover:border-primary-600 hover:text-primary-800 disabled:cursor-not-allowed disabled:opacity-40"
-        >
-          <ChevronLeft size={18} />
-          <span className="hidden sm:inline">Previous</span>
-        </button>
-
-        {pageNumbers.map((number, index) => {
-          const previousNumber = pageNumbers[index - 1];
-          const hasGap = index > 0 && number - previousNumber > 1;
-
-          return (
-            <span key={number} className="contents">
-              {hasGap && (
-                <span aria-hidden="true" className="px-1 text-gray-400">
-                  …
-                </span>
-              )}
-
-              <button
-                type="button"
-                aria-label={`Go to page ${number}`}
-                aria-current={page === number ? 'page' : undefined}
-                onClick={() => onPageChange(number)}
-                className={`h-10 min-w-10 rounded-full px-3 text-sm font-bold transition ${
-                  page === number
-                    ? 'bg-primary-800 text-white'
-                    : 'border border-gray-200 text-gray-600 hover:border-primary-500 hover:text-primary-800'
-                }`}
-              >
-                {number}
-              </button>
-            </span>
-          );
-        })}
-
-        <button
-          type="button"
-          disabled={page >= totalPages}
-          onClick={() => onPageChange(page + 1)}
-          aria-label="Next page"
-          className="inline-flex h-10 items-center gap-1 rounded-full border border-gray-300 px-3 text-sm font-semibold text-gray-700 transition hover:border-primary-600 hover:text-primary-800 disabled:cursor-not-allowed disabled:opacity-40"
-        >
-          <span className="hidden sm:inline">Next</span>
-          <ChevronRight size={18} />
-        </button>
-      </div>
-    </nav>
-  );
 };
 
 const Projects = () => {
@@ -263,7 +182,14 @@ const Projects = () => {
                 })}
               </ScrollReveal>
 
-              <Pagination page={page} pagination={pagination} onPageChange={changePage} />
+              <Pagination
+                page={page}
+                pagination={pagination}
+                onPageChange={changePage}
+                label="projects"
+                ariaLabel="Projects pagination"
+                className="mt-16 border-t border-gray-200 pt-8"
+              />
             </>
           )}
         </div>

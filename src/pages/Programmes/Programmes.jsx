@@ -14,7 +14,7 @@ import {
   Wrench,
 } from 'lucide-react';
 import { Spin } from 'antd';
-import { Button, Drawer, ScrollReveal, SectionHeader } from '../../components/ui';
+import { Button, Drawer, Pagination, ScrollReveal, SectionHeader } from '../../components/ui';
 import ProgrammeRegistrationForm, { ProgrammeRegistrationSuccess } from '../../components/forms/ProgrammeRegistrationForm';
 import PublicProgrammeDetails from '../../components/programmes/PublicProgrammeDetails';
 import { useGetPrograms } from '../../api/program';
@@ -28,6 +28,8 @@ import {
   toRegistrationArray,
 } from '../../utils/programmeRegistration';
 import { Toaster } from 'sonner';
+
+const PAGE_SIZE = 9;
 
 const TYPE_META = {
   Seminar: { icon: BookOpen, gradient: 'from-sky-500 to-blue-600', badge: 'bg-sky-50 text-sky-700', ring: 'ring-sky-100' },
@@ -109,6 +111,7 @@ const RegistrationCTA = ({ programme, registration, onRegister }) => {
 };
 
 const Programmes = () => {
+  const [page, setPage] = useState(1);
   const [detailProgramme, setDetailProgramme] = useState(null);
   const [registrationProgramme, setRegistrationProgramme] = useState(null);
   const [successRegistration, setSuccessRegistration] = useState(null);
@@ -117,16 +120,26 @@ const Programmes = () => {
 
   const email = getRegistrationEmail();
   const { data: response, isPending: programmesLoading, isError: programmesError } = useGetPrograms({
-    page: 1,
-    limit: 100,
+    page,
+    limit: PAGE_SIZE,
   });
   const { data: myRegistrationsResponse } = useGetMyProgrammeRegistrations({ email });
   const myRegistrations = toRegistrationArray(myRegistrationsResponse);
 
+  const pagination = response?.data?.pagination ?? {};
   const liveProgrammes = (response?.data?.programmes ?? [])
     .filter((programme) => programme.status !== 'Cancelled')
     .sort((a, b) => new Date(b.startDate) - new Date(a.startDate));
   const openProgrammes = liveProgrammes.filter((p) => isRegistrationOpen(p));
+
+  const changePage = (nextPage) => {
+    const totalPages = Number(pagination?.totalPages) || 1;
+    if (nextPage < 1 || nextPage > totalPages || nextPage === page) return;
+    setPage(nextPage);
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
 
   const activeRegistration = findRegistrationForProgramme(myRegistrations, detailProgramme?._id);
 
@@ -311,6 +324,16 @@ const Programmes = () => {
               })}
             </div>
           )}
+
+          <Pagination
+            page={page}
+            pagination={pagination}
+            onPageChange={changePage}
+            loading={programmesLoading}
+            label="programmes"
+            ariaLabel="Programmes pagination"
+            className="mt-12 border-t border-gray-200 pt-8"
+          />
         </div>
       </section>
 
