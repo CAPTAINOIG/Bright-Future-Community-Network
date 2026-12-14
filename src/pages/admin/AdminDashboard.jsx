@@ -3,7 +3,7 @@ import { Link, Outlet, useLocation } from 'react-router-dom';
 import {
   BarChart3, Bell, BookOpen, CalendarCheck, CalendarDays, FolderKanban,
   Images, LayoutDashboard, Lightbulb, LogOut, Menu, MessageSquare, Newspaper,
-  Search, Settings2, UserCheck, UserPlus, Users, X,
+  Search, Settings2, TicketCheck, UserCheck, UserPlus, Users, X,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Button, Input, Tooltip } from 'antd';
@@ -19,10 +19,11 @@ const menuItems = [
   { id: 'participants', label: 'Programme participants', icon: UserPlus, path: '/admin/programme-participants' },
   { id: 'attendance', label: 'Programme attendance', icon: CalendarCheck, path: '/admin/programme-attendance' },
   { id: 'events', label: 'Events', icon: CalendarDays, path: '/admin/events' },
+  { id: 'event-participants', label: 'Event participants', icon: TicketCheck, path: '/admin/event-participants' },
   { id: 'news', label: 'News & blog', icon: Newspaper, path: '/admin/news' },
   { id: 'gallery', label: 'Gallery', icon: Images, path: '/admin/gallery' },
   { id: 'ideas', label: 'Community ideas', icon: Lightbulb, path: '/admin/ideas' },
-  { id: 'messages', label: 'Messages', icon: MessageSquare, path: '/admin/messages' },
+  { id: 'contact', label: 'Contact', icon: MessageSquare, path: '/admin/contact' },
   { id: 'reports', label: 'Reports', icon: BarChart3, path: '/admin/reports' },
   { id: 'settings', label: 'Website settings', icon: Settings2, path: '/admin/settings' },
 ];

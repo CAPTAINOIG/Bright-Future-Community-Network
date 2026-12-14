@@ -97,7 +97,7 @@ const Home = () => {
         <div className="container-main">
           <div className="grid gap-12 lg:grid-cols-[0.9fr_1.4fr] lg:gap-20">
             <ScrollReveal className="lg:sticky lg:top-28 self-start">
-              <SectionHeader align="left" label="What we do" title="Six programmes, one shared purpose." subtitle="Structured, long-term initiatives that respond to what our communities need most — and equip people to lead change themselves." className="!mb-8" />
+              <SectionHeader align="left" label="What we do" title="Four programmes, one shared purpose." subtitle="Structured, long-term initiatives that respond to what our communities need most — and equip people to lead change themselves." className="!mb-8" />
               <Button to="/programmes" variant="secondary" iconRight={ArrowRight}>All programmes</Button>
             </ScrollReveal>
             <ScrollReveal animation="stagger-children" className="grid sm:grid-cols-2 gap-px bg-gray-200 rounded-[20px] overflow-hidden border border-gray-200">

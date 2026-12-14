@@ -14,11 +14,6 @@ import {
   registrationStatusOptions,
 } from '../../../utils/programmeRegistration';
 
-/**
- * Full registration profile for a single participant, shown in the admin
- * "Programme Participants" drawer. A registration is active from the moment it
- * is made; the status and attendance badges are clickable to change them here.
- */
 const ParticipantDetails = ({ registration, onEdit, onRemove, onChangeStatus, onChangeAttendance, onClose }) => {
   if (!registration) return null;
 
@@ -72,6 +67,7 @@ const ParticipantDetails = ({ registration, onEdit, onRemove, onChangeStatus, on
         <SectionLabel>Participant</SectionLabel>
         <dl className="m-0 grid grid-cols-1 gap-4 sm:grid-cols-2">
           <DetailItem label="Full name" value={registration.fullName} icon={UserRound} />
+          <DetailItem label="Gender" value={registration.gender} icon={UserRound} />
           <DetailItem label="Email" value={registration.email} icon={Mail} />
           <DetailItem label="Phone" value={registration.phone} icon={Phone} />
           <DetailItem label="Community" value={registration.community} icon={MapPin} />
@@ -82,9 +78,8 @@ const ParticipantDetails = ({ registration, onEdit, onRemove, onChangeStatus, on
         <SectionLabel>Programme</SectionLabel>
         <dl className="m-0 grid grid-cols-1 gap-4 sm:grid-cols-2">
           <DetailItem label="Programme" value={getRegistrationProgrammeTitle(registration)} />
-          <DetailItem label="Programme status" value={programme?.status} />
-          <DetailItem label="Programme date" value={formatRegistrationDate(programme?.startDate)} />
-          <DetailItem label="Location" value={programme?.location} icon={MapPin} />
+          <DetailItem label="Programme status" value={active ? 'Active' : 'Inactive'} />
+          <DetailItem label="Age Range" value={programme?.ageRange} />
           <DetailItem label="Registered on" value={formatRegistrationDateTime(registration.createdAt)} />
           <DetailItem label="Attendance" value={attended ? 'Present' : 'Absent'} />
         </dl>

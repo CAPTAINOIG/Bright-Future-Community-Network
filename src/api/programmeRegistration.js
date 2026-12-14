@@ -134,13 +134,14 @@ export const useGetAllProgrammeRegistrations = (params = {}) => {
 };
 
 export const useGetAllProgrammeParticipants = (params = {}) => {
-  const { page = 1, limit = 10, search = '', status, fullName, community, attended } = params;
+  const { page = 1, limit = 10, search = '', status, fullName, community, attended, programmeTitle } = params;
   const queryParams = { page, limit };
   if (search) queryParams.search = search;
   if (status && status !== 'All') queryParams.status = status;
   if (fullName && fullName !== 'All') queryParams.fullName = fullName;
   if (community && community !== 'All') queryParams.community = community;
   if (attended && attended !== 'All') queryParams.attended = attended;
+  if (programmeTitle && programmeTitle !== 'All') queryParams.programmeTitle = programmeTitle;
 
   return useQuery({
     queryKey: ['participant', queryParams],

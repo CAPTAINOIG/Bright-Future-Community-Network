@@ -106,7 +106,6 @@ const ProgrammeParticipants = () => {
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [attendanceDraft, setAttendanceDraft] = useState({});
 
-  // `status` (Active/Inactive) has no backend filter yet, so it is applied client-side.
   const { status: statusFilter, ...serverFilters } = filters;
   const { data: response, isPending, isError, refetch, isFetching } = useGetAllProgrammeParticipants(serverFilters);
 
@@ -148,8 +147,6 @@ const ProgrammeParticipants = () => {
   );
 
   const activeFilterCount = [filters.community !== 'All', filters.attended !== 'All'].filter(Boolean).length;
-
-  /* ── Handlers ─────────────────────────────────────────────────────── */
 
   const handleViewDetails = (registration) => {
     setSelected(registration);
@@ -213,6 +210,7 @@ const ProgrammeParticipants = () => {
   const handleExport = () => {
     const rows = visibleRegistrations.map((r) => ({
       Name: r.fullName,
+      Programme: r.programmeTitle,
       Email: r.email,
       Phone: r.phone,
       Community: r.community,
@@ -227,8 +225,6 @@ const ProgrammeParticipants = () => {
     exportCsv('bfcn-programme-participants.csv', rows);
     toast.success('Participants exported as CSV');
   };
-
-  /* ── Table ────────────────────────────────────────────────────────── */
 
   const ParticipantActions = ({ registration }) => (
     <div className="flex items-center gap-0.5">
@@ -267,6 +263,21 @@ const ProgrammeParticipants = () => {
             <div className="min-w-0">
               <p className="m-0 font-semibold text-gray-900">{name}</p>
               <p className="m-0 mt-0.5 max-w-[220px] truncate text-xs text-gray-500">{r?.email}</p>
+            </div>
+          </div>
+        );
+      },
+    },
+    {
+      accessorKey: 'programmeTitle',
+      header: 'Programme',
+      cell: (info) => {
+        const r = info.row?.original;
+        const name = r?.programmeTitle || 'Unnamed Program';
+        return (
+          <div className="flex items-center gap-3">
+            <div className="min-w-0">
+              <p className="m-0 font-semibold text-gray-900">{name}</p>
             </div>
           </div>
         );

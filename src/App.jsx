@@ -33,10 +33,11 @@ const AdminProgrammes = lazy(() => import('./pages/admin/Programmes'));
 const AdminProgrammeParticipants = lazy(() => import('./pages/admin/ProgrammeParticipants/ProgrammeParticipants'));
 const AdminProgrammeAttendance = lazy(() => import('./pages/admin/ProgrammeAttendance/ProgrammeAttendance'));
 const AdminEvents = lazy(() => import('./pages/admin/Events'));
+const AdminEventParticipants = lazy(() => import('./pages/admin/EventParticipants/EventParticipants'));
 const AdminNews = lazy(() => import('./pages/admin/News'));
 const AdminGallery = lazy(() => import('./pages/admin/Gallery'));
 const AdminIdeas = lazy(() => import('./pages/admin/Ideas'));
-const Messages = lazy(() => import('./pages/admin/Messages'));
+const AdminContact = lazy(() => import('./pages/admin/Contact/Contact'));
 const Reports = lazy(() => import('./pages/admin/Reports'));
 const Settings = lazy(() => import('./pages/admin/Settings'));
 
@@ -245,6 +246,14 @@ export default function App() {
               }
             />
             <Route
+              path="event-participants"
+              element={
+                <Suspense fallback={<AdminFallback title="Loading event participants..." />}>
+                  <AdminEventParticipants />
+                </Suspense>
+              }
+            />
+            <Route
               path="news"
               element={
                 <Suspense fallback={<AdminFallback title="Loading news..." />}>
@@ -269,10 +278,10 @@ export default function App() {
               }
             />
             <Route
-              path="messages"
+              path="contact"
               element={
                 <Suspense fallback={<AdminFallback title="Loading messages..." />}>
-                  <Messages />
+                  <AdminContact />
                 </Suspense>
               }
             />

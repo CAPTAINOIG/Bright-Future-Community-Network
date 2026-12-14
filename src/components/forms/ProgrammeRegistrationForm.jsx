@@ -37,6 +37,8 @@ const ProgrammeRegistrationForm = ({ programme, onSuccess, onError }) => {
     try {
       const res = await registerForProgramme({
         programmeId: programme?._id,
+        programmeTitle: programme?.title,
+        programmeStatus: programme?.status,
         fullName: data.fullName.trim(),
         email: data.email.trim(),
         phone: data.phone.trim(),
